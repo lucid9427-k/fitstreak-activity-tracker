@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## FitStreak structure
+- Keep browser persistence and date/goal calculations in a focused pure-JavaScript utility, separate from the route UI, so edits and deletions recompute every dashboard view consistently.

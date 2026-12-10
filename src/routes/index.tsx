@@ -20,7 +20,7 @@ import {
   Target,
   Trash2,
   Trophy,
-  Waves,
+  Bike,
   Zap,
 } from "lucide-react";
 
@@ -43,10 +43,12 @@ import {
 } from "@/components/ui/select";
 import {
   ACTIVITY_CATEGORIES,
+  buildAlerts,
   calculateDashboard,
   createSampleActivities,
   DEFAULT_WEEKLY_GOAL,
   FITSTREAK_STORAGE_KEY,
+  sanitizeActivities,
   toDateKey,
   validateActivity,
 } from "@/lib/fitstreak-data.js";
@@ -64,7 +66,7 @@ type ActivityRecord = {
 const ACTIVITY_ICONS: Record<string, typeof Activity> = {
   Walking: Footprints,
   Strength: Dumbbell,
-  Cycling: Waves,
+  Cycling: Bike,
   Running: Activity,
   Yoga: Sparkles,
   Sports: Trophy,
@@ -225,7 +227,7 @@ function Index() {
     }
 
     const hasSavedActivities = Array.isArray(saved?.activities);
-    const initialActivities = hasSavedActivities ? saved.activities : createSampleActivities(today);
+    const initialActivities = hasSavedActivities ? sanitizeActivities(saved.activities) : [];
     const savedGoal = Number(saved?.goalMinutes);
 
     setActivities(initialActivities);
@@ -300,13 +302,21 @@ function Index() {
   }, [categoryFilter, dateFrom, dateTo, search, stats.entries]);
 
   const peakDay = Math.max(1, ...stats.dailyMinutes.map((day) => day.minutes));
+  const alerts = buildAlerts(stats);
   const latestMessage = stats.latestEntry
     ? `Your latest activity was ${formatActivityDate(stats.latestEntry.date)} — ${stats.latestEntry.category.toLowerCase()} for ${stats.latestEntry.duration} minutes.`
-    : "Your activity log is ready for its first entry.";
-  const goalMessage =
-    stats.weeklyMinutes >= goalMinutes
-      ? `You reached your ${goalMinutes}-minute goal this week. Keep the rhythm that works for you.`
-      : `${stats.minutesRemaining} more minutes will bring you to your ${goalMinutes}-minute goal.`;
+    : null;
+
+  function loadSampleData() {
+    if (activities.length && !window.confirm("Replace your current activities with sample data?"))
+      return;
+    setActivities(createSampleActivities(new Date()));
+  }
+
+  function clearAllActivities() {
+    if (!activities.length) return;
+    if (window.confirm("Delete all of your activities? This can't be undone.")) setActivities([]);
+  }
 
   function openNewActivity() {
     setEditingId(null);
@@ -604,7 +614,7 @@ function Index() {
         <section className="insights-section" aria-labelledby="insights-title">
           <div className="section-heading-inline">
             <div>
-              <p className="eyebrow">A LITTLE PERSPECTIVE</p>
+              <p className="eyebrow">SMART ALERTS</p>
               <h2 id="insights-title">Your momentum</h2>
             </div>
             <span className="insights-mark">
@@ -612,24 +622,36 @@ function Index() {
             </span>
           </div>
           <div className="insights-grid">
-            <article className="insight-item">
-              <span className="insight-icon">
-                <CalendarDays aria-hidden="true" />
-              </span>
-              <div>
-                <p className="insight-label">Most recent</p>
-                <p className="insight-message">{latestMessage}</p>
-              </div>
-            </article>
-            <article className="insight-item">
-              <span className="insight-icon insight-icon-goal">
-                <Target aria-hidden="true" />
-              </span>
-              <div>
-                <p className="insight-label">Your weekly goal</p>
-                <p className="insight-message">{goalMessage}</p>
-              </div>
-            </article>
+            {alerts.map((alert) => (
+              <article key={alert.id} className="insight-item" data-tone={alert.tone} role="status">
+                <span
+                  className={
+                    alert.id.startsWith("goal") ? "insight-icon insight-icon-goal" : "insight-icon"
+                  }
+                >
+                  {alert.id.startsWith("goal") ? (
+                    <Target aria-hidden="true" />
+                  ) : (
+                    <CalendarDays aria-hidden="true" />
+                  )}
+                </span>
+                <div>
+                  <p className="insight-label">{alert.title}</p>
+                  <p className="insight-message">{alert.message}</p>
+                </div>
+              </article>
+            ))}
+            {latestMessage ? (
+              <article className="insight-item">
+                <span className="insight-icon">
+                  <CalendarDays aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="insight-label">Most recent</p>
+                  <p className="insight-message">{latestMessage}</p>
+                </div>
+              </article>
+            ) : null}
           </div>
         </section>
 
@@ -815,9 +837,14 @@ function Index() {
                     : "Log a walk, workout, stretch, or any movement you want to remember."}
                 </p>
                 {!stats.entries.length ? (
-                  <Button type="button" onClick={openNewActivity}>
-                    <Plus aria-hidden="true" /> Add activity
-                  </Button>
+                  <div className="empty-actions">
+                    <Button type="button" onClick={openNewActivity}>
+                      <Plus aria-hidden="true" /> Add activity
+                    </Button>
+                    <Button type="button" variant="outline" onClick={loadSampleData}>
+                      Load sample data
+                    </Button>
+                  </div>
                 ) : null}
               </div>
             )}
@@ -833,9 +860,28 @@ function Index() {
           <ThemeControls theme={theme} setTheme={setTheme} />
         </section>
 
+        <section id="data" className="preferences-section">
+          <div>
+            <p className="eyebrow">YOUR DATA</p>
+            <h2>Sample data and reset</h2>
+            <p>Try the app with made-up activities, or clear everything saved in this browser.</p>
+          </div>
+          <div className="empty-actions">
+            <Button type="button" variant="outline" onClick={loadSampleData}>
+              Load sample data
+            </Button>
+            <Button type="button" variant="outline" onClick={clearAllActivities}>
+              Clear all activities
+            </Button>
+          </div>
+        </section>
+
         <footer className="page-footer">
           <span>FitStreak</span>
-          <span>Private by design · Saved in this browser</span>
+          <span>
+            Private by design · Saved in this browser · General activity tracking, not medical
+            advice
+          </span>
         </footer>
       </main>
 

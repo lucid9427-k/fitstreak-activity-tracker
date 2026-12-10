@@ -1,0 +1,450 @@
+diff --git a/README.md b/README.md
+index b31c9f8..a469043 100644
+--- a/README.md
++++ b/README.md
+@@ -11,7 +11,8 @@ FitStreak is a privacy-first activity tracker for students and anyone building c
+ - Add, edit, and delete activity entries with date, category, duration, energy rating, and optional note.
+ - Review, search, and filter activity history.
+ - Track weekly minutes, active days, activity categories, and progress toward a personal weekly goal.
+-- View data-based activity insights.
++- See smart alerts that update as the data changes, including an inactivity alert after 3 or more days without activity (based on dates) and a minutes-short-of-goal alert.
++- Start with an empty log, then load sample data or clear all activities from the Your data section.
+ - Choose Green + violet or Black + amber, each with Light, Dark, and System appearance modes.
+ - Save activity data locally in the browser without an account.
+ 
+@@ -19,6 +20,15 @@ FitStreak is a privacy-first activity tracker for students and anyone building c
+ 
+ Activity and preference data are stored in this browser's LocalStorage. There is no account or remote database in this project. LocalStorage is not encrypted and is limited to this browser and device; browser cleanup can remove it. Use fictional data for demonstrations and do not enter passwords or sensitive medical information.
+ 
++## AI tools and libraries used
++
++AI tools were used to build this project, and every tool is listed here:
++
++- **Lovable** generated the initial TanStack Start scaffold and the first version of the app.
++- **Claude (Anthropic)** helped with planning, code review, and later fixes: date-based smart alerts, validation of saved data, sample-data controls, and tests.
++
++Libraries (see `package.json` for versions): React, TanStack Start and Router, Tailwind CSS, Radix UI, Lucide React, date-fns, Vitest and Testing Library. Each library keeps its own license.
++
+ ## Technology
+ 
+ - TypeScript, React, and Vite
+@@ -74,4 +84,4 @@ No license is currently included. Until a license is added, others should not as
+ 
+ ## Acknowledgements
+ 
+-Built for the Ignite AI Buildathon screening project. Disclose the tools, dependencies, and AI assistance actually used in the final submission.
++Built for the Ignite AI Buildathon screening project. The tools, dependencies, and AI assistance used are listed in the AI tools and libraries section above.
+diff --git a/src/lib/fitstreak-data.d.ts b/src/lib/fitstreak-data.d.ts
+index b4558b7..907b58f 100644
+--- a/src/lib/fitstreak-data.d.ts
++++ b/src/lib/fitstreak-data.d.ts
+@@ -53,5 +53,16 @@ export function calculateDashboard(
+   dailyMinutes: DailyMinutes[];
+   categories: Array<{ category: string; minutes: number }>;
+   latestEntry: ActivityRecord | null;
++  daysSinceLastActivity: number | null;
+ };
++export interface AlertItem {
++  id: string;
++  tone: "info" | "warning" | "success";
++  title: string;
++  message: string;
++}
++export const INACTIVITY_ALERT_DAYS: number;
++export function daysBetween(dateKey: string, referenceDate?: Date): number;
++export function buildAlerts(stats: ReturnType<typeof calculateDashboard>): AlertItem[];
++export function sanitizeActivities(list: unknown): ActivityRecord[];
+ export function createSampleActivities(today?: Date): ActivityRecord[];
+diff --git a/src/lib/fitstreak-data.js b/src/lib/fitstreak-data.js
+index 7624d6c..13ccd4f 100644
+--- a/src/lib/fitstreak-data.js
++++ b/src/lib/fitstreak-data.js
+@@ -99,6 +99,7 @@ export function calculateDashboard(
+     .map(([category, minutes]) => ({ category, minutes }))
+     .sort((first, second) => second.minutes - first.minutes);
+   const safeGoal = Math.max(1, Number(goalMinutes) || DEFAULT_WEEKLY_GOAL);
++  const latestEntry = sortNewestFirst(entries)[0] || null;
+ 
+   return {
+     entries: sortNewestFirst(entries),
+@@ -112,10 +113,104 @@ export function calculateDashboard(
+     minutesRemaining: Math.max(0, safeGoal - weeklyMinutes),
+     dailyMinutes,
+     categories,
+-    latestEntry: sortNewestFirst(entries)[0] || null,
++    latestEntry,
++    daysSinceLastActivity: latestEntry ? daysBetween(latestEntry.date, referenceDate) : null,
+   };
+ }
+ 
++// Whole calendar days from a YYYY-MM-DD key to the reference date, computed from local date parts.
++export function daysBetween(dateKey, referenceDate = new Date()) {
++  const [year, month, day] = dateKey.split("-").map(Number);
++  const then = Date.UTC(year, month - 1, day);
++  const now = Date.UTC(
++    referenceDate.getFullYear(),
++    referenceDate.getMonth(),
++    referenceDate.getDate(),
++  );
++  return Math.max(0, Math.round((now - then) / 86400000));
++}
++
++export const INACTIVITY_ALERT_DAYS = 3;
++
++// Alerts are recalculated from the saved data on every render, so they appear and disappear as it changes.
++export function buildAlerts(stats) {
++  if (!stats.entries.length) {
++    return [
++      {
++        id: "welcome",
++        tone: "info",
++        title: "Start your log",
++        message: "Add your first activity to see your weekly progress and alerts.",
++      },
++    ];
++  }
++
++  const alerts = [];
++  const days = stats.daysSinceLastActivity ?? 0;
++
++  if (days >= INACTIVITY_ALERT_DAYS) {
++    alerts.push({
++      id: "inactivity",
++      tone: "warning",
++      title: `No activity for ${days} days`,
++      message: "Time to move! Even a short walk counts toward your week.",
++    });
++  }
++
++  if (stats.weeklyMinutes >= stats.goalMinutes) {
++    alerts.push({
++      id: "goal-met",
++      tone: "success",
++      title: "Weekly goal reached",
++      message: `You've logged ${stats.weeklyMinutes} of ${stats.goalMinutes} minutes in the last 7 days.`,
++    });
++  } else {
++    alerts.push({
++      id: "goal-gap",
++      tone: "info",
++      title: `${stats.minutesRemaining} minutes short of this week's goal`,
++      message: `You've logged ${stats.weeklyMinutes} of ${stats.goalMinutes} minutes in the last 7 days.`,
++    });
++  }
++
++  return alerts;
++}
++
++// Saved data can be edited or corrupted outside the app, so keep only entries that are safe to use.
++export function sanitizeActivities(list) {
++  if (!Array.isArray(list)) return [];
++  const seen = new Set();
++  const clean = [];
++
++  list.forEach((item, index) => {
++    if (!item || typeof item !== "object") return;
++    const date = typeof item.date === "string" ? item.date : "";
++    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date)
++      ? new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)))
++      : null;
++    const duration = Number(item.duration);
++    const energy = Number(item.energy);
++    if (!parsed || toDateKey(parsed) !== date) return;
++    if (!Number.isInteger(duration) || duration < 1 || duration > 600) return;
++    if (!Number.isInteger(energy) || energy < 1 || energy > 5) return;
++
++    let id = typeof item.id === "string" && item.id ? item.id : `restored-${index}`;
++    while (seen.has(id)) id = `${id}-x`;
++    seen.add(id);
++
++    clean.push({
++      id,
++      date,
++      category: ACTIVITY_CATEGORIES.includes(item.category) ? item.category : "Other",
++      duration,
++      energy,
++      note: typeof item.note === "string" ? item.note.trim().slice(0, 200) : "",
++    });
++  });
++
++  return clean;
++}
++
+ // Starter records are created only when the browser has no saved FitStreak data yet.
+ export function createSampleActivities(today = new Date()) {
+   const samples = [
+diff --git a/src/routes/__root.tsx b/src/routes/__root.tsx
+index 8acba3f..e779bbe 100644
+--- a/src/routes/__root.tsx
++++ b/src/routes/__root.tsx
+@@ -85,7 +85,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
+       { property: "og:description", content: "A private activity and weekly movement tracker." },
+       { property: "og:type", content: "website" },
+       { name: "twitter:card", content: "summary_large_image" },
+-      { name: "twitter:site", content: "@Lovable" },
+     ],
+     links: [
+       {
+diff --git a/src/routes/index.tsx b/src/routes/index.tsx
+index f7ec39a..3a78095 100644
+--- a/src/routes/index.tsx
++++ b/src/routes/index.tsx
+@@ -20,7 +20,7 @@ import {
+   Target,
+   Trash2,
+   Trophy,
+-  Waves,
++  Bike,
+   Zap,
+ } from "lucide-react";
+ 
+@@ -43,10 +43,12 @@ import {
+ } from "@/components/ui/select";
+ import {
+   ACTIVITY_CATEGORIES,
++  buildAlerts,
+   calculateDashboard,
+   createSampleActivities,
+   DEFAULT_WEEKLY_GOAL,
+   FITSTREAK_STORAGE_KEY,
++  sanitizeActivities,
+   toDateKey,
+   validateActivity,
+ } from "@/lib/fitstreak-data.js";
+@@ -64,7 +66,7 @@ type ActivityRecord = {
+ const ACTIVITY_ICONS: Record<string, typeof Activity> = {
+   Walking: Footprints,
+   Strength: Dumbbell,
+-  Cycling: Waves,
++  Cycling: Bike,
+   Running: Activity,
+   Yoga: Sparkles,
+   Sports: Trophy,
+@@ -225,7 +227,7 @@ function Index() {
+     }
+ 
+     const hasSavedActivities = Array.isArray(saved?.activities);
+-    const initialActivities = hasSavedActivities ? saved.activities : createSampleActivities(today);
++    const initialActivities = hasSavedActivities ? sanitizeActivities(saved.activities) : [];
+     const savedGoal = Number(saved?.goalMinutes);
+ 
+     setActivities(initialActivities);
+@@ -300,13 +302,21 @@ function Index() {
+   }, [categoryFilter, dateFrom, dateTo, search, stats.entries]);
+ 
+   const peakDay = Math.max(1, ...stats.dailyMinutes.map((day) => day.minutes));
++  const alerts = buildAlerts(stats);
+   const latestMessage = stats.latestEntry
+     ? `Your latest activity was ${formatActivityDate(stats.latestEntry.date)} — ${stats.latestEntry.category.toLowerCase()} for ${stats.latestEntry.duration} minutes.`
+-    : "Your activity log is ready for its first entry.";
+-  const goalMessage =
+-    stats.weeklyMinutes >= goalMinutes
+-      ? `You reached your ${goalMinutes}-minute goal this week. Keep the rhythm that works for you.`
+-      : `${stats.minutesRemaining} more minutes will bring you to your ${goalMinutes}-minute goal.`;
++    : null;
++
++  function loadSampleData() {
++    if (activities.length && !window.confirm("Replace your current activities with sample data?"))
++      return;
++    setActivities(createSampleActivities(new Date()));
++  }
++
++  function clearAllActivities() {
++    if (!activities.length) return;
++    if (window.confirm("Delete all of your activities? This can't be undone.")) setActivities([]);
++  }
+ 
+   function openNewActivity() {
+     setEditingId(null);
+@@ -604,7 +614,7 @@ function Index() {
+         <section className="insights-section" aria-labelledby="insights-title">
+           <div className="section-heading-inline">
+             <div>
+-              <p className="eyebrow">A LITTLE PERSPECTIVE</p>
++              <p className="eyebrow">SMART ALERTS</p>
+               <h2 id="insights-title">Your momentum</h2>
+             </div>
+             <span className="insights-mark">
+@@ -612,24 +622,36 @@ function Index() {
+             </span>
+           </div>
+           <div className="insights-grid">
+-            <article className="insight-item">
+-              <span className="insight-icon">
+-                <CalendarDays aria-hidden="true" />
+-              </span>
+-              <div>
+-                <p className="insight-label">Most recent</p>
+-                <p className="insight-message">{latestMessage}</p>
+-              </div>
+-            </article>
+-            <article className="insight-item">
+-              <span className="insight-icon insight-icon-goal">
+-                <Target aria-hidden="true" />
+-              </span>
+-              <div>
+-                <p className="insight-label">Your weekly goal</p>
+-                <p className="insight-message">{goalMessage}</p>
+-              </div>
+-            </article>
++            {alerts.map((alert) => (
++              <article key={alert.id} className="insight-item" data-tone={alert.tone} role="status">
++                <span
++                  className={
++                    alert.id.startsWith("goal") ? "insight-icon insight-icon-goal" : "insight-icon"
++                  }
++                >
++                  {alert.id.startsWith("goal") ? (
++                    <Target aria-hidden="true" />
++                  ) : (
++                    <CalendarDays aria-hidden="true" />
++                  )}
++                </span>
++                <div>
++                  <p className="insight-label">{alert.title}</p>
++                  <p className="insight-message">{alert.message}</p>
++                </div>
++              </article>
++            ))}
++            {latestMessage ? (
++              <article className="insight-item">
++                <span className="insight-icon">
++                  <CalendarDays aria-hidden="true" />
++                </span>
++                <div>
++                  <p className="insight-label">Most recent</p>
++                  <p className="insight-message">{latestMessage}</p>
++                </div>
++              </article>
++            ) : null}
+           </div>
+         </section>
+ 
+@@ -815,9 +837,14 @@ function Index() {
+                     : "Log a walk, workout, stretch, or any movement you want to remember."}
+                 </p>
+                 {!stats.entries.length ? (
+-                  <Button type="button" onClick={openNewActivity}>
+-                    <Plus aria-hidden="true" /> Add activity
+-                  </Button>
++                  <div className="empty-actions">
++                    <Button type="button" onClick={openNewActivity}>
++                      <Plus aria-hidden="true" /> Add activity
++                    </Button>
++                    <Button type="button" variant="outline" onClick={loadSampleData}>
++                      Load sample data
++                    </Button>
++                  </div>
+                 ) : null}
+               </div>
+             )}
+@@ -833,9 +860,28 @@ function Index() {
+           <ThemeControls theme={theme} setTheme={setTheme} />
+         </section>
+ 
++        <section id="data" className="preferences-section">
++          <div>
++            <p className="eyebrow">YOUR DATA</p>
++            <h2>Sample data and reset</h2>
++            <p>Try the app with made-up activities, or clear everything saved in this browser.</p>
++          </div>
++          <div className="empty-actions">
++            <Button type="button" variant="outline" onClick={loadSampleData}>
++              Load sample data
++            </Button>
++            <Button type="button" variant="outline" onClick={clearAllActivities}>
++              Clear all activities
++            </Button>
++          </div>
++        </section>
++
+         <footer className="page-footer">
+           <span>FitStreak</span>
+-          <span>Private by design · Saved in this browser</span>
++          <span>
++            Private by design · Saved in this browser · General activity tracking, not medical
++            advice
++          </span>
+         </footer>
+       </main>
+ 
+diff --git a/src/styles.css b/src/styles.css
+index 72394c9..5cca641 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -434,3 +434,6 @@
+ @media (prefers-reduced-motion: reduce) {
+   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+ }
++
++.empty-actions { display: flex; flex-wrap: wrap; gap: 10px; }
++.insight-item[data-tone="warning"] .insight-label { color: var(--destructive, #b45309); }
+diff --git a/src/test/fitstreak-data.test.tsx b/src/test/fitstreak-data.test.tsx
+index dede4e4..488fa86 100644
+--- a/src/test/fitstreak-data.test.tsx
++++ b/src/test/fitstreak-data.test.tsx
+@@ -1,6 +1,12 @@
+ import { describe, expect, it } from "vitest";
+ 
+-import { calculateDashboard, getWeekRange, validateActivity } from "@/lib/fitstreak-data.js";
++import {
++  buildAlerts,
++  calculateDashboard,
++  getWeekRange,
++  sanitizeActivities,
++  validateActivity,
++} from "@/lib/fitstreak-data.js";
+ 
+ describe("FitStreak dashboard calculations", () => {
+   const referenceDate = new Date(2026, 2, 18);
+@@ -91,4 +97,50 @@ describe("FitStreak dashboard calculations", () => {
+ 
+     expect(stats.entries.map((entry) => entry.id)).toEqual(["b", "a"]);
+   });
++
++  it("shows an inactivity alert after 3 quiet days and removes it once an activity is logged", () => {
++    const quiet = [
++      { id: "a", date: "2026-03-15", category: "Walking", duration: 20, energy: 3, note: "" },
++    ];
++    const before = buildAlerts(calculateDashboard(quiet, 100, referenceDate));
++    expect(before.find((alert) => alert.id === "inactivity")?.title).toBe("No activity for 3 days");
++
++    const logged = [
++      ...quiet,
++      { id: "b", date: "2026-03-18", category: "Yoga", duration: 25, energy: 4, note: "" },
++    ];
++    const after = buildAlerts(calculateDashboard(logged, 100, referenceDate));
++    expect(after.some((alert) => alert.id === "inactivity")).toBe(false);
++  });
++
++  it("reports minutes short of the goal, then a reached-goal alert", () => {
++    const entries = [
++      { id: "a", date: "2026-03-18", category: "Walking", duration: 30, energy: 3, note: "" },
++    ];
++    const short = buildAlerts(calculateDashboard(entries, 150, referenceDate));
++    expect(short.find((alert) => alert.id === "goal-gap")?.title).toMatch(/^120 minutes short/);
++
++    const met = buildAlerts(calculateDashboard(entries, 30, referenceDate));
++    expect(met.some((alert) => alert.id === "goal-met")).toBe(true);
++  });
++
++  it("shows a welcome alert when there are no activities", () => {
++    const alerts = buildAlerts(calculateDashboard([], 150, referenceDate));
++    expect(alerts.map((alert) => alert.id)).toEqual(["welcome"]);
++  });
++
++  it("drops corrupt saved entries instead of crashing", () => {
++    const cleaned = sanitizeActivities([
++      { id: "ok", date: "2026-03-18", category: "Walking", duration: 30, energy: 4, note: "hi" },
++      { id: "no-date", category: "Walking", duration: 30, energy: 4 },
++      { id: "bad-minutes", date: "2026-03-18", category: "Yoga", duration: -5, energy: 4 },
++      { id: "bad-energy", date: "2026-03-18", category: "Yoga", duration: 20, energy: 9 },
++      null,
++      "text",
++      { id: "odd-category", date: "2026-03-17", category: "Flying", duration: 10, energy: 3 },
++    ]);
++    expect(cleaned.map((entry) => entry.id)).toEqual(["ok", "odd-category"]);
++    expect(cleaned[1].category).toBe("Other");
++    expect(sanitizeActivities("not an array")).toEqual([]);
++  });
+ });

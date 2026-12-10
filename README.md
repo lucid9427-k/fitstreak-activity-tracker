@@ -11,13 +11,23 @@ FitStreak is a privacy-first activity tracker for students and anyone building c
 - Add, edit, and delete activity entries with date, category, duration, energy rating, and optional note.
 - Review, search, and filter activity history.
 - Track weekly minutes, active days, activity categories, and progress toward a personal weekly goal.
-- View data-based activity insights.
+- See smart alerts that update as the data changes, including an inactivity alert after 3 or more days without activity (based on dates) and a minutes-short-of-goal alert.
+- Start with an empty log, then load sample data or clear all activities from the Your data section.
 - Choose Green + violet or Black + amber, each with Light, Dark, and System appearance modes.
 - Save activity data locally in the browser without an account.
 
 ## Privacy and storage
 
 Activity and preference data are stored in this browser's LocalStorage. There is no account or remote database in this project. LocalStorage is not encrypted and is limited to this browser and device; browser cleanup can remove it. Use fictional data for demonstrations and do not enter passwords or sensitive medical information.
+
+## AI tools and libraries used
+
+AI tools were used to build this project, and every tool is listed here:
+
+- **Lovable** generated the initial TanStack Start scaffold and the first version of the app.
+- **Claude (Anthropic)** helped with planning, code review, and later fixes: date-based smart alerts, validation of saved data, sample-data controls, and tests.
+
+Libraries (see `package.json` for versions): React, TanStack Start and Router, Tailwind CSS, Radix UI, Lucide React, date-fns, Vitest and Testing Library. Each library keeps its own license.
 
 ## Technology
 
@@ -74,4 +84,4 @@ No license is currently included. Until a license is added, others should not as
 
 ## Acknowledgements
 
-Built for the Ignite AI Buildathon screening project. Disclose the tools, dependencies, and AI assistance actually used in the final submission.
+Built for the Ignite AI Buildathon screening project. The tools, dependencies, and AI assistance used are listed in the AI tools and libraries section above.

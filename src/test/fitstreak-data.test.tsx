@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { calculateDashboard, getWeekRange, validateActivity } from "@/lib/fitstreak-data.js";
+import {
+  buildAlerts,
+  calculateDashboard,
+  getWeekRange,
+  sanitizeActivities,
+  validateActivity,
+} from "@/lib/fitstreak-data.js";
 
 describe("FitStreak dashboard calculations", () => {
   const referenceDate = new Date(2026, 2, 18);
@@ -90,5 +96,51 @@ describe("FitStreak dashboard calculations", () => {
     );
 
     expect(stats.entries.map((entry) => entry.id)).toEqual(["b", "a"]);
+  });
+
+  it("shows an inactivity alert after 3 quiet days and removes it once an activity is logged", () => {
+    const quiet = [
+      { id: "a", date: "2026-03-15", category: "Walking", duration: 20, energy: 3, note: "" },
+    ];
+    const before = buildAlerts(calculateDashboard(quiet, 100, referenceDate));
+    expect(before.find((alert) => alert.id === "inactivity")?.title).toBe("No activity for 3 days");
+
+    const logged = [
+      ...quiet,
+      { id: "b", date: "2026-03-18", category: "Yoga", duration: 25, energy: 4, note: "" },
+    ];
+    const after = buildAlerts(calculateDashboard(logged, 100, referenceDate));
+    expect(after.some((alert) => alert.id === "inactivity")).toBe(false);
+  });
+
+  it("reports minutes short of the goal, then a reached-goal alert", () => {
+    const entries = [
+      { id: "a", date: "2026-03-18", category: "Walking", duration: 30, energy: 3, note: "" },
+    ];
+    const short = buildAlerts(calculateDashboard(entries, 150, referenceDate));
+    expect(short.find((alert) => alert.id === "goal-gap")?.title).toMatch(/^120 minutes short/);
+
+    const met = buildAlerts(calculateDashboard(entries, 30, referenceDate));
+    expect(met.some((alert) => alert.id === "goal-met")).toBe(true);
+  });
+
+  it("shows a welcome alert when there are no activities", () => {
+    const alerts = buildAlerts(calculateDashboard([], 150, referenceDate));
+    expect(alerts.map((alert) => alert.id)).toEqual(["welcome"]);
+  });
+
+  it("drops corrupt saved entries instead of crashing", () => {
+    const cleaned = sanitizeActivities([
+      { id: "ok", date: "2026-03-18", category: "Walking", duration: 30, energy: 4, note: "hi" },
+      { id: "no-date", category: "Walking", duration: 30, energy: 4 },
+      { id: "bad-minutes", date: "2026-03-18", category: "Yoga", duration: -5, energy: 4 },
+      { id: "bad-energy", date: "2026-03-18", category: "Yoga", duration: 20, energy: 9 },
+      null,
+      "text",
+      { id: "odd-category", date: "2026-03-17", category: "Flying", duration: 10, energy: 3 },
+    ]);
+    expect(cleaned.map((entry) => entry.id)).toEqual(["ok", "odd-category"]);
+    expect(cleaned[1].category).toBe("Other");
+    expect(sanitizeActivities("not an array")).toEqual([]);
   });
 });

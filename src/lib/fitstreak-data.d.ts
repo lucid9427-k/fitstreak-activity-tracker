@@ -53,5 +53,16 @@ export function calculateDashboard(
   dailyMinutes: DailyMinutes[];
   categories: Array<{ category: string; minutes: number }>;
   latestEntry: ActivityRecord | null;
+  daysSinceLastActivity: number | null;
 };
+export interface AlertItem {
+  id: string;
+  tone: "info" | "warning" | "success";
+  title: string;
+  message: string;
+}
+export const INACTIVITY_ALERT_DAYS: number;
+export function daysBetween(dateKey: string, referenceDate?: Date): number;
+export function buildAlerts(stats: ReturnType<typeof calculateDashboard>): AlertItem[];
+export function sanitizeActivities(list: unknown): ActivityRecord[];
 export function createSampleActivities(today?: Date): ActivityRecord[];

@@ -99,6 +99,7 @@ export function calculateDashboard(
     .map(([category, minutes]) => ({ category, minutes }))
     .sort((first, second) => second.minutes - first.minutes);
   const safeGoal = Math.max(1, Number(goalMinutes) || DEFAULT_WEEKLY_GOAL);
+  const latestEntry = sortNewestFirst(entries)[0] || null;
 
   return {
     entries: sortNewestFirst(entries),
@@ -112,8 +113,102 @@ export function calculateDashboard(
     minutesRemaining: Math.max(0, safeGoal - weeklyMinutes),
     dailyMinutes,
     categories,
-    latestEntry: sortNewestFirst(entries)[0] || null,
+    latestEntry,
+    daysSinceLastActivity: latestEntry ? daysBetween(latestEntry.date, referenceDate) : null,
   };
+}
+
+// Whole calendar days from a YYYY-MM-DD key to the reference date, computed from local date parts.
+export function daysBetween(dateKey, referenceDate = new Date()) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const then = Date.UTC(year, month - 1, day);
+  const now = Date.UTC(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate(),
+  );
+  return Math.max(0, Math.round((now - then) / 86400000));
+}
+
+export const INACTIVITY_ALERT_DAYS = 3;
+
+// Alerts are recalculated from the saved data on every render, so they appear and disappear as it changes.
+export function buildAlerts(stats) {
+  if (!stats.entries.length) {
+    return [
+      {
+        id: "welcome",
+        tone: "info",
+        title: "Start your log",
+        message: "Add your first activity to see your weekly progress and alerts.",
+      },
+    ];
+  }
+
+  const alerts = [];
+  const days = stats.daysSinceLastActivity ?? 0;
+
+  if (days >= INACTIVITY_ALERT_DAYS) {
+    alerts.push({
+      id: "inactivity",
+      tone: "warning",
+      title: `No activity for ${days} days`,
+      message: "Time to move! Even a short walk counts toward your week.",
+    });
+  }
+
+  if (stats.weeklyMinutes >= stats.goalMinutes) {
+    alerts.push({
+      id: "goal-met",
+      tone: "success",
+      title: "Weekly goal reached",
+      message: `You've logged ${stats.weeklyMinutes} of ${stats.goalMinutes} minutes in the last 7 days.`,
+    });
+  } else {
+    alerts.push({
+      id: "goal-gap",
+      tone: "info",
+      title: `${stats.minutesRemaining} minutes short of this week's goal`,
+      message: `You've logged ${stats.weeklyMinutes} of ${stats.goalMinutes} minutes in the last 7 days.`,
+    });
+  }
+
+  return alerts;
+}
+
+// Saved data can be edited or corrupted outside the app, so keep only entries that are safe to use.
+export function sanitizeActivities(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const clean = [];
+
+  list.forEach((item, index) => {
+    if (!item || typeof item !== "object") return;
+    const date = typeof item.date === "string" ? item.date : "";
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)))
+      : null;
+    const duration = Number(item.duration);
+    const energy = Number(item.energy);
+    if (!parsed || toDateKey(parsed) !== date) return;
+    if (!Number.isInteger(duration) || duration < 1 || duration > 600) return;
+    if (!Number.isInteger(energy) || energy < 1 || energy > 5) return;
+
+    let id = typeof item.id === "string" && item.id ? item.id : `restored-${index}`;
+    while (seen.has(id)) id = `${id}-x`;
+    seen.add(id);
+
+    clean.push({
+      id,
+      date,
+      category: ACTIVITY_CATEGORIES.includes(item.category) ? item.category : "Other",
+      duration,
+      energy,
+      note: typeof item.note === "string" ? item.note.trim().slice(0, 200) : "",
+    });
+  });
+
+  return clean;
 }
 
 // Starter records are created only when the browser has no saved FitStreak data yet.

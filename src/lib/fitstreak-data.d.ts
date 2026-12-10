@@ -20,7 +20,13 @@ export const ACTIVITY_CATEGORIES: string[];
 export function toDateKey(date: Date): string;
 export function shiftDate(date: Date, days: number): Date;
 export function validateActivity(
-  draft: { date: string; duration: string | number; energy: number; category: string; note?: string },
+  draft: {
+    date: string;
+    duration: string | number;
+    energy: number;
+    category: string;
+    note?: string;
+  },
   today?: Date,
 ): Partial<Record<"date" | "duration" | "energy" | "category" | "note", string>>;
 export function getWeekRange(referenceDate?: Date): {

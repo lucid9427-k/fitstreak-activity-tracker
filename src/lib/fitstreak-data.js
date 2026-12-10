@@ -1,7 +1,15 @@
 export const FITSTREAK_STORAGE_KEY = "fitstreak-data-v1";
 export const DEFAULT_WEEKLY_GOAL = 150;
 
-export const ACTIVITY_CATEGORIES = ["Walking", "Strength", "Cycling", "Running", "Yoga", "Sports", "Other"];
+export const ACTIVITY_CATEGORIES = [
+  "Walking",
+  "Strength",
+  "Cycling",
+  "Running",
+  "Yoga",
+  "Sports",
+  "Other",
+];
 
 // Build local calendar keys without converting through UTC, which can shift an activity by a day.
 export function toDateKey(date) {
@@ -41,10 +49,13 @@ export function validateActivity(draft, today = new Date()) {
 
   if (!parsedDate || toDateKey(parsedDate) !== date) errors.date = "Enter a valid date.";
   else if (date > toDateKey(today)) errors.date = "Date cannot be in the future.";
-  if (!Number.isInteger(duration) || duration < 1 || duration > 600) errors.duration = "Enter a whole number from 1 to 600 minutes.";
-  if (!Number.isInteger(energy) || energy < 1 || energy > 5) errors.energy = "Choose an energy rating from 1 to 5.";
+  if (!Number.isInteger(duration) || duration < 1 || duration > 600)
+    errors.duration = "Enter a whole number from 1 to 600 minutes.";
+  if (!Number.isInteger(energy) || energy < 1 || energy > 5)
+    errors.energy = "Choose an energy rating from 1 to 5.";
   if (note.length > 200) errors.note = "Keep the note to 200 characters or fewer.";
-  if (!ACTIVITY_CATEGORIES.includes(draft.category)) errors.category = "Choose an activity from the list.";
+  if (!ACTIVITY_CATEGORIES.includes(draft.category))
+    errors.category = "Choose an activity from the list.";
   return errors;
 }
 
@@ -56,7 +67,11 @@ export function sortNewestFirst(entries) {
 }
 
 // Keep every dashboard total in one place so edits and deletions update all views together.
-export function calculateDashboard(entries, goalMinutes = DEFAULT_WEEKLY_GOAL, referenceDate = new Date()) {
+export function calculateDashboard(
+  entries,
+  goalMinutes = DEFAULT_WEEKLY_GOAL,
+  referenceDate = new Date(),
+) {
   const { start, startDate, endDate } = getWeekRange(referenceDate);
   const weekEntries = entries.filter((entry) => entry.date >= startDate && entry.date <= endDate);
   const weeklyMinutes = weekEntries.reduce((total, entry) => total + Number(entry.duration), 0);
@@ -104,7 +119,13 @@ export function calculateDashboard(entries, goalMinutes = DEFAULT_WEEKLY_GOAL, r
 // Starter records are created only when the browser has no saved FitStreak data yet.
 export function createSampleActivities(today = new Date()) {
   const samples = [
-    { daysAgo: 0, category: "Strength", duration: 32, energy: 4, note: "A focused full-body session" },
+    {
+      daysAgo: 0,
+      category: "Strength",
+      duration: 32,
+      energy: 4,
+      note: "A focused full-body session",
+    },
     { daysAgo: 1, category: "Walking", duration: 28, energy: 5, note: "Walked the long way home" },
     { daysAgo: 2, category: "Yoga", duration: 25, energy: 4, note: "Quick reset between classes" },
     { daysAgo: 4, category: "Cycling", duration: 40, energy: 5, note: "Easy ride around campus" },

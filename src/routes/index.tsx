@@ -52,7 +52,14 @@ import {
 } from "@/lib/fitstreak-data.js";
 
 type ThemePreference = { scheme: "green" | "amber"; mode: "light" | "dark" | "system" };
-type ActivityRecord = { id: string; date: string; category: string; duration: number; energy: number; note: string };
+type ActivityRecord = {
+  id: string;
+  date: string;
+  category: string;
+  duration: number;
+  energy: number;
+  note: string;
+};
 
 const ACTIVITY_ICONS: Record<string, typeof Activity> = {
   Walking: Footprints,
@@ -101,7 +108,13 @@ function formatWeekRange(startDate: string, endDate: string) {
   return `${start} — ${end}`;
 }
 
-function ThemeControls({ theme, setTheme }: { theme: ThemePreference; setTheme: (theme: ThemePreference) => void }) {
+function ThemeControls({
+  theme,
+  setTheme,
+}: {
+  theme: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
+}) {
   const modes: Array<{ id: ThemePreference["mode"]; label: string; icon: typeof Sun | null }> = [
     { id: "light", label: "Light", icon: Sun },
     { id: "dark", label: "Dark", icon: Moon },
@@ -163,7 +176,8 @@ export const Route = createFileRoute("/")({
       { title: "FitStreak — your movement habit dashboard" },
       {
         name: "description",
-        content: "Track movement, celebrate active days, and keep your weekly activity goal in view with FitStreak.",
+        content:
+          "Track movement, celebrate active days, and keep your weekly activity goal in view with FitStreak.",
       },
       { property: "og:title", content: "FitStreak — your movement habit dashboard" },
       {
@@ -197,7 +211,11 @@ function Index() {
   // Load saved values after hydration so server rendering never reads browser storage.
   useEffect(() => {
     const today = new Date();
-    let saved: { activities?: ActivityRecord[]; goalMinutes?: number; theme?: ThemePreference } | null = null;
+    let saved: {
+      activities?: ActivityRecord[];
+      goalMinutes?: number;
+      theme?: ThemePreference;
+    } | null = null;
 
     try {
       saved = JSON.parse(window.localStorage.getItem(FITSTREAK_STORAGE_KEY) || "null");
@@ -212,7 +230,9 @@ function Index() {
 
     setActivities(initialActivities);
     setGoalMinutes(Number.isInteger(savedGoal) && savedGoal > 0 ? savedGoal : DEFAULT_WEEKLY_GOAL);
-    setGoalDraft(String(Number.isInteger(savedGoal) && savedGoal > 0 ? savedGoal : DEFAULT_WEEKLY_GOAL));
+    setGoalDraft(
+      String(Number.isInteger(savedGoal) && savedGoal > 0 ? savedGoal : DEFAULT_WEEKLY_GOAL),
+    );
     setCurrentDate(today);
 
     if (
@@ -314,7 +334,9 @@ function Index() {
     const duration = Number(draft.duration);
 
     const updatedEntry = {
-      id: editingId || `activity-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      id:
+        editingId ||
+        `activity-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
       date: draft.date,
       category: draft.category,
       duration,
@@ -333,7 +355,9 @@ function Index() {
   }
 
   function deleteActivity(entry) {
-    const confirmed = window.confirm(`Delete your ${entry.category.toLowerCase()} activity from ${formatActivityDate(entry.date)}?`);
+    const confirmed = window.confirm(
+      `Delete your ${entry.category.toLowerCase()} activity from ${formatActivityDate(entry.date)}?`,
+    );
     if (confirmed) setActivities((existing) => existing.filter((item) => item.id !== entry.id));
   }
 
@@ -356,7 +380,9 @@ function Index() {
     <div className="fitstreak-layout">
       <aside className="fitstreak-sidebar">
         <a className="brand-lockup" href="#overview" aria-label="FitStreak overview">
-          <span className="brand-mark"><Activity aria-hidden="true" /></span>
+          <span className="brand-mark">
+            <Activity aria-hidden="true" />
+          </span>
           <span>FitStreak</span>
         </a>
 
@@ -371,10 +397,17 @@ function Index() {
         </nav>
 
         <div className="sidebar-week-note">
-          <span className="sidebar-note-icon"><Zap aria-hidden="true" /></span>
+          <span className="sidebar-note-icon">
+            <Zap aria-hidden="true" />
+          </span>
           <p className="sidebar-note-label">This week</p>
-          <p className="sidebar-note-value">{stats.weeklyMinutes}<span> min</span></p>
-          <p className="sidebar-note-caption">{stats.activeDays} active {stats.activeDays === 1 ? "day" : "days"}</p>
+          <p className="sidebar-note-value">
+            {stats.weeklyMinutes}
+            <span> min</span>
+          </p>
+          <p className="sidebar-note-caption">
+            {stats.activeDays} active {stats.activeDays === 1 ? "day" : "days"}
+          </p>
         </div>
 
         <div className="sidebar-footer">
@@ -384,10 +417,21 @@ function Index() {
       </aside>
 
       <main className="fitstreak-main">
-        {storageWarning ? <div className="storage-warning" role="status">Browser storage is unavailable or full. FitStreak still works in this session, but your changes may not be saved after closing the page.</div> : null}
+        {storageWarning ? (
+          <div className="storage-warning" role="status">
+            Browser storage is unavailable or full. FitStreak still works in this session, but your
+            changes may not be saved after closing the page.
+          </div>
+        ) : null}
         <header className="page-topline">
-          <div className="breadcrumb"><span>FitStreak</span><ChevronRight aria-hidden="true" /><strong>Overview</strong></div>
-          <div className="local-badge"><span className="privacy-dot" aria-hidden="true" /> Private on this device</div>
+          <div className="breadcrumb">
+            <span>FitStreak</span>
+            <ChevronRight aria-hidden="true" />
+            <strong>Overview</strong>
+          </div>
+          <div className="local-badge">
+            <span className="privacy-dot" aria-hidden="true" /> Private on this device
+          </div>
         </header>
 
         <section id="overview" className="overview-section">
@@ -396,7 +440,10 @@ function Index() {
               <p className="eyebrow">YOUR PERSONAL MOVEMENT LOG</p>
               <h1>Your week, in motion.</h1>
               <p className="intro-copy">Small sessions add up. Here’s where you’re at this week.</p>
-              <div className="week-range"><CalendarDays aria-hidden="true" />{formatWeekRange(stats.weekStart, stats.weekEnd)}</div>
+              <div className="week-range">
+                <CalendarDays aria-hidden="true" />
+                {formatWeekRange(stats.weekStart, stats.weekEnd)}
+              </div>
             </div>
             <Button type="button" size="lg" onClick={openNewActivity}>
               <Plus aria-hidden="true" /> Add activity
@@ -409,26 +456,65 @@ function Index() {
 
           <div className="stats-grid" aria-label="This week at a glance">
             <article className="stat-card stat-card-primary">
-              <div className="stat-card-top"><span>Active minutes</span><span className="stat-icon"><Clock3 aria-hidden="true" /></span></div>
-              <p className="stat-value">{stats.weeklyMinutes}<span> min</span></p>
+              <div className="stat-card-top">
+                <span>Active minutes</span>
+                <span className="stat-icon">
+                  <Clock3 aria-hidden="true" />
+                </span>
+              </div>
+              <p className="stat-value">
+                {stats.weeklyMinutes}
+                <span> min</span>
+              </p>
               <p className="stat-caption">of {goalMinutes} min weekly goal</p>
-              <div className="stat-mini-progress" role="progressbar" aria-label="Weekly goal progress" aria-valuenow={stats.goalProgress} aria-valuemin={0} aria-valuemax={100}>
+              <div
+                className="stat-mini-progress"
+                role="progressbar"
+                aria-label="Weekly goal progress"
+                aria-valuenow={stats.goalProgress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
                 <span style={{ width: `${stats.goalProgress}%` }} />
               </div>
             </article>
             <article className="stat-card">
-              <div className="stat-card-top"><span>Active days</span><span className="stat-icon stat-icon-violet"><CalendarDays aria-hidden="true" /></span></div>
-              <p className="stat-value">{stats.activeDays}<span> / 7</span></p>
+              <div className="stat-card-top">
+                <span>Active days</span>
+                <span className="stat-icon stat-icon-violet">
+                  <CalendarDays aria-hidden="true" />
+                </span>
+              </div>
+              <p className="stat-value">
+                {stats.activeDays}
+                <span> / 7</span>
+              </p>
               <p className="stat-caption">days with recorded movement</p>
               <div className="day-dots" aria-hidden="true">
-                {stats.dailyMinutes.map((day) => <span key={day.date} className={day.minutes > 0 ? "day-dot day-dot-active" : "day-dot"} />)}
+                {stats.dailyMinutes.map((day) => (
+                  <span
+                    key={day.date}
+                    className={day.minutes > 0 ? "day-dot day-dot-active" : "day-dot"}
+                  />
+                ))}
               </div>
             </article>
             <article className="stat-card">
-              <div className="stat-card-top"><span>Goal progress</span><span className="stat-icon stat-icon-amber"><Target aria-hidden="true" /></span></div>
-              <p className="stat-value">{stats.goalProgress}<span>%</span></p>
+              <div className="stat-card-top">
+                <span>Goal progress</span>
+                <span className="stat-icon stat-icon-amber">
+                  <Target aria-hidden="true" />
+                </span>
+              </div>
+              <p className="stat-value">
+                {stats.goalProgress}
+                <span>%</span>
+              </p>
               <p className="stat-caption">{stats.minutesRemaining} min left to your goal</p>
-              <p className="stat-footnote">{stats.goalProgress >= 100 ? "Goal reached" : "You’ve got this"}<ArrowUpRight aria-hidden="true" /></p>
+              <p className="stat-footnote">
+                {stats.goalProgress >= 100 ? "Goal reached" : "You’ve got this"}
+                <ArrowUpRight aria-hidden="true" />
+              </p>
             </article>
           </div>
         </section>
@@ -440,21 +526,31 @@ function Index() {
                 <p className="eyebrow">WEEKLY RHYTHM</p>
                 <h2>Minutes by day</h2>
               </div>
-              <span className="chart-total"><strong>{stats.weeklyMinutes}</strong> min total</span>
+              <span className="chart-total">
+                <strong>{stats.weeklyMinutes}</strong> min total
+              </span>
             </div>
-            <div className="weekly-bars" role="img" aria-label={`Daily activity minutes this week: ${stats.dailyMinutes.map((day) => `${day.label} ${day.minutes}`).join(", ")}`}>
+            <div
+              className="weekly-bars"
+              role="img"
+              aria-label={`Daily activity minutes this week: ${stats.dailyMinutes.map((day) => `${day.label} ${day.minutes}`).join(", ")}`}
+            >
               {stats.dailyMinutes.map((day) => {
                 const height = day.minutes ? Math.max(9, (day.minutes / peakDay) * 100) : 0;
                 return (
                   <div className="weekly-bar-column" key={day.date}>
                     <span className="bar-value">{day.minutes || ""}</span>
-                    <div className="bar-track"><span className="bar-fill" style={{ height: `${height}%` }} /></div>
+                    <div className="bar-track">
+                      <span className="bar-fill" style={{ height: `${height}%` }} />
+                    </div>
                     <span className="bar-day">{day.label}</span>
                   </div>
                 );
               })}
             </div>
-            <div className="chart-legend"><span className="legend-dot" /> Active minutes</div>
+            <div className="chart-legend">
+              <span className="legend-dot" /> Active minutes
+            </div>
           </article>
 
           <article className="panel category-panel">
@@ -468,19 +564,38 @@ function Index() {
             {stats.categories.length ? (
               <div className="category-list">
                 {stats.categories.slice(0, 4).map((item, index) => {
-                  const percentage = stats.weeklyMinutes ? Math.round((item.minutes / stats.weeklyMinutes) * 100) : 0;
+                  const percentage = stats.weeklyMinutes
+                    ? Math.round((item.minutes / stats.weeklyMinutes) * 100)
+                    : 0;
                   return (
                     <div className="category-row" key={item.category}>
-                      <div className="category-row-copy"><span className={`category-dot category-dot-${index + 1}`} /><span>{item.category}</span><strong>{item.minutes} min</strong></div>
-                      <div className="category-track" role="progressbar" aria-label={`${item.category} share of this week's minutes`} aria-valuenow={percentage} aria-valuemin={0} aria-valuemax={100}>
-                        <span className={`category-fill category-fill-${index + 1}`} style={{ width: `${percentage}%` }} />
+                      <div className="category-row-copy">
+                        <span className={`category-dot category-dot-${index + 1}`} />
+                        <span>{item.category}</span>
+                        <strong>{item.minutes} min</strong>
+                      </div>
+                      <div
+                        className="category-track"
+                        role="progressbar"
+                        aria-label={`${item.category} share of this week's minutes`}
+                        aria-valuenow={percentage}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <span
+                          className={`category-fill category-fill-${index + 1}`}
+                          style={{ width: `${percentage}%` }}
+                        />
                       </div>
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <div className="chart-empty"><Activity aria-hidden="true" /><span>Your weekly mix will show here.</span></div>
+              <div className="chart-empty">
+                <Activity aria-hidden="true" />
+                <span>Your weekly mix will show here.</span>
+              </div>
             )}
             <p className="category-footnote">Based on activities logged this week</p>
           </article>
@@ -488,17 +603,32 @@ function Index() {
 
         <section className="insights-section" aria-labelledby="insights-title">
           <div className="section-heading-inline">
-            <div><p className="eyebrow">A LITTLE PERSPECTIVE</p><h2 id="insights-title">Your momentum</h2></div>
-            <span className="insights-mark"><Sparkles aria-hidden="true" /></span>
+            <div>
+              <p className="eyebrow">A LITTLE PERSPECTIVE</p>
+              <h2 id="insights-title">Your momentum</h2>
+            </div>
+            <span className="insights-mark">
+              <Sparkles aria-hidden="true" />
+            </span>
           </div>
           <div className="insights-grid">
             <article className="insight-item">
-              <span className="insight-icon"><CalendarDays aria-hidden="true" /></span>
-              <div><p className="insight-label">Most recent</p><p className="insight-message">{latestMessage}</p></div>
+              <span className="insight-icon">
+                <CalendarDays aria-hidden="true" />
+              </span>
+              <div>
+                <p className="insight-label">Most recent</p>
+                <p className="insight-message">{latestMessage}</p>
+              </div>
             </article>
             <article className="insight-item">
-              <span className="insight-icon insight-icon-goal"><Target aria-hidden="true" /></span>
-              <div><p className="insight-label">Your weekly goal</p><p className="insight-message">{goalMessage}</p></div>
+              <span className="insight-icon insight-icon-goal">
+                <Target aria-hidden="true" />
+              </span>
+              <div>
+                <p className="insight-label">Your weekly goal</p>
+                <p className="insight-message">{goalMessage}</p>
+              </div>
             </article>
           </div>
         </section>
@@ -522,10 +652,24 @@ function Index() {
                 onChange={(event) => setGoalDraft(event.target.value)}
               />
               <span>minutes</span>
-              <Button type="submit" variant="secondary">Save goal</Button>
+              <Button type="submit" variant="secondary">
+                Save goal
+              </Button>
             </div>
-            <p className="goal-progress-line"><span>{stats.weeklyMinutes} of {goalMinutes} min</span><span>{stats.goalProgress}%</span></p>
-            <div className="goal-progress-track" role="progressbar" aria-label="Weekly goal progress" aria-valuenow={stats.goalProgress} aria-valuemin={0} aria-valuemax={100}>
+            <p className="goal-progress-line">
+              <span>
+                {stats.weeklyMinutes} of {goalMinutes} min
+              </span>
+              <span>{stats.goalProgress}%</span>
+            </p>
+            <div
+              className="goal-progress-track"
+              role="progressbar"
+              aria-label="Weekly goal progress"
+              aria-valuenow={stats.goalProgress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
               <span style={{ width: `${stats.goalProgress}%` }} />
             </div>
           </form>
@@ -536,69 +680,178 @@ function Index() {
             <div>
               <p className="eyebrow">ONE SESSION AT A TIME</p>
               <h2>Activity log</h2>
-              <p className="section-subtitle">{stats.entries.length} {stats.entries.length === 1 ? "activity" : "activities"} saved on this device</p>
+              <p className="section-subtitle">
+                {stats.entries.length} {stats.entries.length === 1 ? "activity" : "activities"}{" "}
+                saved on this device
+              </p>
             </div>
-            <Button type="button" variant="outline" onClick={openNewActivity}><Plus aria-hidden="true" /> Add activity</Button>
+            <Button type="button" variant="outline" onClick={openNewActivity}>
+              <Plus aria-hidden="true" /> Add activity
+            </Button>
           </div>
 
           <div className="activity-filters">
             <label className="search-control" htmlFor="activity-search">
               <Search aria-hidden="true" />
-              <Input id="activity-search" type="search" placeholder="Search activity or note" value={search} onChange={(event) => setSearch(event.target.value)} />
+              <Input
+                id="activity-search"
+                type="search"
+                placeholder="Search activity or note"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
             </label>
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger aria-label="Filter by activity type"><SelectValue placeholder="All activities" /></SelectTrigger>
+              <SelectTrigger aria-label="Filter by activity type">
+                <SelectValue placeholder="All activities" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All activities</SelectItem>
-                {ACTIVITY_CATEGORIES.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}
+                {ACTIVITY_CATEGORIES.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
-            <label className="date-filter" htmlFor="date-from"><span>From</span><Input id="date-from" type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
-            <label className="date-filter" htmlFor="date-to"><span>To</span><Input id="date-to" type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
-            {(search || categoryFilter !== "all" || dateFrom || dateTo) ? (
-              <Button type="button" variant="ghost" size="sm" onClick={() => { setSearch(""); setCategoryFilter("all"); setDateFrom(""); setDateTo(""); }}>Clear</Button>
+            <label className="date-filter" htmlFor="date-from">
+              <span>From</span>
+              <Input
+                id="date-from"
+                type="date"
+                value={dateFrom}
+                onChange={(event) => setDateFrom(event.target.value)}
+              />
+            </label>
+            <label className="date-filter" htmlFor="date-to">
+              <span>To</span>
+              <Input
+                id="date-to"
+                type="date"
+                value={dateTo}
+                onChange={(event) => setDateTo(event.target.value)}
+              />
+            </label>
+            {search || categoryFilter !== "all" || dateFrom || dateTo ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSearch("");
+                  setCategoryFilter("all");
+                  setDateFrom("");
+                  setDateTo("");
+                }}
+              >
+                Clear
+              </Button>
             ) : null}
           </div>
 
           <div className="activity-list" aria-live="polite">
-            {filteredActivities.length ? filteredActivities.map((entry) => {
-              const Icon = ACTIVITY_ICONS[entry.category] || Activity;
-              return (
-                <article className="activity-row" key={entry.id}>
-                  <div className="activity-date"><span>{formatActivityDate(entry.date)}</span></div>
-                  <span className="activity-kind-icon"><Icon aria-hidden="true" /></span>
-                  <div className="activity-details"><h3>{entry.category}</h3><p>{entry.note || "No note added"}</p></div>
-                  <div className="activity-energy" aria-label={`Energy after activity: ${entry.energy} out of 5`}><Zap aria-hidden="true" /><span>{entry.energy}/5</span></div>
-                  <div className="activity-duration"><strong>{entry.duration}</strong><span>min</span></div>
-                  <div className="activity-actions">
-                    <Button type="button" variant="ghost" size="icon" aria-label={`Edit ${entry.category} activity`} onClick={() => openEditActivity(entry)}><Pencil aria-hidden="true" /></Button>
-                    <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${entry.category} activity`} onClick={() => deleteActivity(entry)}><Trash2 aria-hidden="true" /></Button>
-                  </div>
-                </article>
-              );
-            }) : (
+            {filteredActivities.length ? (
+              filteredActivities.map((entry) => {
+                const Icon = ACTIVITY_ICONS[entry.category] || Activity;
+                return (
+                  <article className="activity-row" key={entry.id}>
+                    <div className="activity-date">
+                      <span>{formatActivityDate(entry.date)}</span>
+                    </div>
+                    <span className="activity-kind-icon">
+                      <Icon aria-hidden="true" />
+                    </span>
+                    <div className="activity-details">
+                      <h3>{entry.category}</h3>
+                      <p>{entry.note || "No note added"}</p>
+                    </div>
+                    <div
+                      className="activity-energy"
+                      aria-label={`Energy after activity: ${entry.energy} out of 5`}
+                    >
+                      <Zap aria-hidden="true" />
+                      <span>{entry.energy}/5</span>
+                    </div>
+                    <div className="activity-duration">
+                      <strong>{entry.duration}</strong>
+                      <span>min</span>
+                    </div>
+                    <div className="activity-actions">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Edit ${entry.category} activity`}
+                        onClick={() => openEditActivity(entry)}
+                      >
+                        <Pencil aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Delete ${entry.category} activity`}
+                        onClick={() => deleteActivity(entry)}
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </article>
+                );
+              })
+            ) : (
               <div className="empty-history">
-                <span className="empty-icon"><Activity aria-hidden="true" /></span>
-                <h3>{stats.entries.length ? "No activities match those filters" : "Your next activity starts here"}</h3>
-                <p>{stats.entries.length ? "Try a different search or date range." : "Log a walk, workout, stretch, or any movement you want to remember."}</p>
-                {!stats.entries.length ? <Button type="button" onClick={openNewActivity}><Plus aria-hidden="true" /> Add activity</Button> : null}
+                <span className="empty-icon">
+                  <Activity aria-hidden="true" />
+                </span>
+                <h3>
+                  {stats.entries.length
+                    ? "No activities match those filters"
+                    : "Your next activity starts here"}
+                </h3>
+                <p>
+                  {stats.entries.length
+                    ? "Try a different search or date range."
+                    : "Log a walk, workout, stretch, or any movement you want to remember."}
+                </p>
+                {!stats.entries.length ? (
+                  <Button type="button" onClick={openNewActivity}>
+                    <Plus aria-hidden="true" /> Add activity
+                  </Button>
+                ) : null}
               </div>
             )}
           </div>
         </section>
 
         <section id="preferences" className="preferences-section">
-          <div><p className="eyebrow">MAKE IT FEEL LIKE YOURS</p><h2>Appearance</h2><p>Choose a color scheme and how it follows your device.</p></div>
+          <div>
+            <p className="eyebrow">MAKE IT FEEL LIKE YOURS</p>
+            <h2>Appearance</h2>
+            <p>Choose a color scheme and how it follows your device.</p>
+          </div>
           <ThemeControls theme={theme} setTheme={setTheme} />
         </section>
 
-        <footer className="page-footer"><span>FitStreak</span><span>Private by design · Saved in this browser</span></footer>
+        <footer className="page-footer">
+          <span>FitStreak</span>
+          <span>Private by design · Saved in this browser</span>
+        </footer>
       </main>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
           <a key={id} href={`#${id}`} className="mobile-nav-link">
-            <Icon aria-hidden="true" /><span>{label === "Activity log" ? "Log" : label === "Weekly goal" ? "Goal" : label === "Appearance" ? "Theme" : "Home"}</span>
+            <Icon aria-hidden="true" />
+            <span>
+              {label === "Activity log"
+                ? "Log"
+                : label === "Weekly goal"
+                  ? "Goal"
+                  : label === "Appearance"
+                    ? "Theme"
+                    : "Home"}
+            </span>
           </a>
         ))}
       </nav>
@@ -612,30 +865,122 @@ function Index() {
           </DialogHeader>
           <form className="activity-form" onSubmit={saveActivity}>
             <div className="form-two-columns">
-              <label className="form-field" htmlFor="activity-date"><span>Date</span><Input id="activity-date" type="date" required value={draft.date} onChange={(event) => { setDraft({ ...draft, date: event.target.value }); setFormErrors({ ...formErrors, date: "" }); }} />{formErrors.date ? <span className="field-error" role="alert">{formErrors.date}</span> : null}</label>
-              <div className="form-field"><span>Activity</span>
-                <Select value={draft.category} onValueChange={(category) => setDraft({ ...draft, category })}>
-                  <SelectTrigger aria-label="Activity category"><SelectValue /></SelectTrigger>
-                  <SelectContent>{ACTIVITY_CATEGORIES.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}</SelectContent>
+              <label className="form-field" htmlFor="activity-date">
+                <span>Date</span>
+                <Input
+                  id="activity-date"
+                  type="date"
+                  required
+                  value={draft.date}
+                  onChange={(event) => {
+                    setDraft({ ...draft, date: event.target.value });
+                    setFormErrors({ ...formErrors, date: "" });
+                  }}
+                />
+                {formErrors.date ? (
+                  <span className="field-error" role="alert">
+                    {formErrors.date}
+                  </span>
+                ) : null}
+              </label>
+              <div className="form-field">
+                <span>Activity</span>
+                <Select
+                  value={draft.category}
+                  onValueChange={(category) => setDraft({ ...draft, category })}
+                >
+                  <SelectTrigger aria-label="Activity category">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ACTIVITY_CATEGORIES.map((category) => (
+                      <SelectItem key={category} value={category}>
+                        {category}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="form-two-columns">
-              <label className="form-field" htmlFor="activity-duration"><span>Duration in whole minutes</span><Input id="activity-duration" type="number" min="1" max="600" step="1" required value={draft.duration} onChange={(event) => { setDraft({ ...draft, duration: event.target.value }); setFormErrors({ ...formErrors, duration: "" }); }} />{formErrors.duration ? <span className="field-error" role="alert">{formErrors.duration}</span> : null}</label>
-              <div className="form-field"><span>Energy after activity</span>
-                <div className="energy-picker" role="group" aria-label="Energy after activity from 1 to 5">
+              <label className="form-field" htmlFor="activity-duration">
+                <span>Duration in whole minutes</span>
+                <Input
+                  id="activity-duration"
+                  type="number"
+                  min="1"
+                  max="600"
+                  step="1"
+                  required
+                  value={draft.duration}
+                  onChange={(event) => {
+                    setDraft({ ...draft, duration: event.target.value });
+                    setFormErrors({ ...formErrors, duration: "" });
+                  }}
+                />
+                {formErrors.duration ? (
+                  <span className="field-error" role="alert">
+                    {formErrors.duration}
+                  </span>
+                ) : null}
+              </label>
+              <div className="form-field">
+                <span>Energy after activity</span>
+                <div
+                  className="energy-picker"
+                  role="group"
+                  aria-label="Energy after activity from 1 to 5"
+                >
                   {[1, 2, 3, 4, 5].map((score) => (
-                    <Button key={score} type="button" size="icon" variant={draft.energy === score ? "default" : "outline"} aria-label={`Energy ${score} of 5`} aria-pressed={draft.energy === score} onClick={() => setDraft({ ...draft, energy: score })}>{score}</Button>
+                    <Button
+                      key={score}
+                      type="button"
+                      size="icon"
+                      variant={draft.energy === score ? "default" : "outline"}
+                      aria-label={`Energy ${score} of 5`}
+                      aria-pressed={draft.energy === score}
+                      onClick={() => setDraft({ ...draft, energy: score })}
+                    >
+                      {score}
+                    </Button>
                   ))}
                 </div>
                 <span className="field-hint">1 = low · 5 = energized</span>
-                {formErrors.energy ? <span className="field-error" role="alert">{formErrors.energy}</span> : null}
+                {formErrors.energy ? (
+                  <span className="field-error" role="alert">
+                    {formErrors.energy}
+                  </span>
+                ) : null}
               </div>
             </div>
-            <label className="form-field" htmlFor="activity-note"><span>Note <em>optional</em></span><Input id="activity-note" type="text" maxLength={200} placeholder="A detail you’d like to remember" value={draft.note} onChange={(event) => { setDraft({ ...draft, note: event.target.value }); setFormErrors({ ...formErrors, note: "" }); }} />{formErrors.note ? <span className="field-error" role="alert">{formErrors.note}</span> : null}</label>
+            <label className="form-field" htmlFor="activity-note">
+              <span>
+                Note <em>optional</em>
+              </span>
+              <Input
+                id="activity-note"
+                type="text"
+                maxLength={200}
+                placeholder="A detail you’d like to remember"
+                value={draft.note}
+                onChange={(event) => {
+                  setDraft({ ...draft, note: event.target.value });
+                  setFormErrors({ ...formErrors, note: "" });
+                }}
+              />
+              {formErrors.note ? (
+                <span className="field-error" role="alert">
+                  {formErrors.note}
+                </span>
+              ) : null}
+            </label>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditorOpen(false)}>Cancel</Button>
-              <Button type="submit"><Check aria-hidden="true" /> {editingId ? "Save changes" : "Save activity"}</Button>
+              <Button type="button" variant="outline" onClick={() => setEditorOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">
+                <Check aria-hidden="true" /> {editingId ? "Save changes" : "Save activity"}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

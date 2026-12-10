@@ -27,17 +27,27 @@ describe("FitStreak dashboard calculations", () => {
   });
 
   it("includes activity six days ago and excludes activity seven days ago", () => {
-    const stats = calculateDashboard([
-      { id: "inside", date: "2026-03-12", category: "Walking", duration: 20 },
-      { id: "outside", date: "2026-03-11", category: "Running", duration: 60 },
-    ], 100, referenceDate);
+    const stats = calculateDashboard(
+      [
+        { id: "inside", date: "2026-03-12", category: "Walking", duration: 20 },
+        { id: "outside", date: "2026-03-11", category: "Running", duration: 60 },
+      ],
+      100,
+      referenceDate,
+    );
     expect(stats.weeklyMinutes).toBe(20);
     expect(stats.weekEntries.map((entry) => entry.id)).toEqual(["inside"]);
   });
 
   it("validates dates, duration, energy, category, and note length", () => {
     const today = new Date(2026, 2, 18);
-    const valid = { date: "2026-03-18", duration: "30", energy: 4, category: "Walking", note: " okay " };
+    const valid = {
+      date: "2026-03-18",
+      duration: "30",
+      energy: 4,
+      category: "Walking",
+      note: " okay ",
+    };
     expect(validateActivity(valid, today)).toEqual({});
     expect(validateActivity({ ...valid, date: "2026-03-19" }, today).date).toMatch(/future/);
     expect(validateActivity({ ...valid, date: "2026-02-30" }, today).date).toBeTruthy();
@@ -56,7 +66,11 @@ describe("FitStreak dashboard calculations", () => {
       entry.id === "a" ? { ...entry, duration: 50, category: "Running" } : entry,
     );
     const afterEdit = calculateDashboard(edited, 100, referenceDate);
-    const afterDelete = calculateDashboard(edited.filter((entry) => entry.id !== "b"), 100, referenceDate);
+    const afterDelete = calculateDashboard(
+      edited.filter((entry) => entry.id !== "b"),
+      100,
+      referenceDate,
+    );
 
     expect(afterEdit.weeklyMinutes).toBe(70);
     expect(afterEdit.activeDays).toBe(2);

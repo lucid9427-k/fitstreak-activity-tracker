@@ -48,6 +48,7 @@ import {
   DEFAULT_WEEKLY_GOAL,
   FITSTREAK_STORAGE_KEY,
   toDateKey,
+  validateActivity,
 } from "@/lib/fitstreak-data.js";
 
 type ThemePreference = { scheme: "green" | "amber"; mode: "light" | "dark" | "system" };
@@ -190,6 +191,8 @@ function Index() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [storageWarning, setStorageWarning] = useState(false);
 
   // Load saved values after hydration so server rendering never reads browser storage.
   useEffect(() => {
@@ -200,6 +203,7 @@ function Index() {
       saved = JSON.parse(window.localStorage.getItem(FITSTREAK_STORAGE_KEY) || "null");
     } catch {
       saved = null;
+      setStorageWarning(true);
     }
 
     const hasSavedActivities = Array.isArray(saved?.activities);
@@ -230,8 +234,10 @@ function Index() {
         FITSTREAK_STORAGE_KEY,
         JSON.stringify({ activities, goalMinutes, theme }),
       );
+      setStorageWarning(false);
     } catch {
       // The current session remains usable if browser storage is unavailable or full.
+      setStorageWarning(true);
     }
   }, [activities, goalMinutes, ready, theme]);
 
@@ -302,8 +308,10 @@ function Index() {
 
   function saveActivity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const errors = validateActivity(draft, currentDate || new Date());
+    setFormErrors(errors);
+    if (Object.keys(errors).length) return;
     const duration = Number(draft.duration);
-    if (!draft.date || !Number.isInteger(duration) || duration < 1) return;
 
     const updatedEntry = {
       id: editingId || `activity-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
@@ -321,6 +329,7 @@ function Index() {
     );
     setEditorOpen(false);
     setEditingId(null);
+    setFormErrors({});
   }
 
   function deleteActivity(entry) {
@@ -375,6 +384,7 @@ function Index() {
       </aside>
 
       <main className="fitstreak-main">
+        {storageWarning ? <div className="storage-warning" role="status">Browser storage is unavailable or full. FitStreak still works in this session, but your changes may not be saved after closing the page.</div> : null}
         <header className="page-topline">
           <div className="breadcrumb"><span>FitStreak</span><ChevronRight aria-hidden="true" /><strong>Overview</strong></div>
           <div className="local-badge"><span className="privacy-dot" aria-hidden="true" /> Private on this device</div>
@@ -602,7 +612,7 @@ function Index() {
           </DialogHeader>
           <form className="activity-form" onSubmit={saveActivity}>
             <div className="form-two-columns">
-              <label className="form-field" htmlFor="activity-date"><span>Date</span><Input id="activity-date" type="date" required value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} /></label>
+              <label className="form-field" htmlFor="activity-date"><span>Date</span><Input id="activity-date" type="date" required value={draft.date} onChange={(event) => { setDraft({ ...draft, date: event.target.value }); setFormErrors({ ...formErrors, date: "" }); }} />{formErrors.date ? <span className="field-error" role="alert">{formErrors.date}</span> : null}</label>
               <div className="form-field"><span>Activity</span>
                 <Select value={draft.category} onValueChange={(category) => setDraft({ ...draft, category })}>
                   <SelectTrigger aria-label="Activity category"><SelectValue /></SelectTrigger>
@@ -611,7 +621,7 @@ function Index() {
               </div>
             </div>
             <div className="form-two-columns">
-              <label className="form-field" htmlFor="activity-duration"><span>Duration in whole minutes</span><Input id="activity-duration" type="number" min="1" step="1" required value={draft.duration} onChange={(event) => setDraft({ ...draft, duration: event.target.value })} /></label>
+              <label className="form-field" htmlFor="activity-duration"><span>Duration in whole minutes</span><Input id="activity-duration" type="number" min="1" max="600" step="1" required value={draft.duration} onChange={(event) => { setDraft({ ...draft, duration: event.target.value }); setFormErrors({ ...formErrors, duration: "" }); }} />{formErrors.duration ? <span className="field-error" role="alert">{formErrors.duration}</span> : null}</label>
               <div className="form-field"><span>Energy after activity</span>
                 <div className="energy-picker" role="group" aria-label="Energy after activity from 1 to 5">
                   {[1, 2, 3, 4, 5].map((score) => (
@@ -619,9 +629,10 @@ function Index() {
                   ))}
                 </div>
                 <span className="field-hint">1 = low · 5 = energized</span>
+                {formErrors.energy ? <span className="field-error" role="alert">{formErrors.energy}</span> : null}
               </div>
             </div>
-            <label className="form-field" htmlFor="activity-note"><span>Note <em>optional</em></span><Input id="activity-note" type="text" maxLength={180} placeholder="A detail you’d like to remember" value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} /></label>
+            <label className="form-field" htmlFor="activity-note"><span>Note <em>optional</em></span><Input id="activity-note" type="text" maxLength={200} placeholder="A detail you’d like to remember" value={draft.note} onChange={(event) => { setDraft({ ...draft, note: event.target.value }); setFormErrors({ ...formErrors, note: "" }); }} />{formErrors.note ? <span className="field-error" role="alert">{formErrors.note}</span> : null}</label>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setEditorOpen(false)}>Cancel</Button>
               <Button type="submit"><Check aria-hidden="true" /> {editingId ? "Save changes" : "Save activity"}</Button>

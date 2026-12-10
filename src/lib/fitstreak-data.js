@@ -18,9 +18,8 @@ export function shiftDate(date, days) {
 }
 
 export function getWeekRange(referenceDate = new Date()) {
-  const mondayOffset = (referenceDate.getDay() + 6) % 7;
-  const start = shiftDate(referenceDate, -mondayOffset);
-  const end = shiftDate(start, 6);
+  const end = shiftDate(referenceDate, 0);
+  const start = shiftDate(end, -6);
 
   return {
     start,
@@ -28,6 +27,25 @@ export function getWeekRange(referenceDate = new Date()) {
     startDate: toDateKey(start),
     endDate: toDateKey(end),
   };
+}
+
+export function validateActivity(draft, today = new Date()) {
+  const errors = {};
+  const date = draft.date;
+  const duration = Number(draft.duration);
+  const energy = Number(draft.energy);
+  const note = String(draft.note ?? "").trim();
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)))
+    : null;
+
+  if (!parsedDate || toDateKey(parsedDate) !== date) errors.date = "Enter a valid date.";
+  else if (date > toDateKey(today)) errors.date = "Date cannot be in the future.";
+  if (!Number.isInteger(duration) || duration < 1 || duration > 600) errors.duration = "Enter a whole number from 1 to 600 minutes.";
+  if (!Number.isInteger(energy) || energy < 1 || energy > 5) errors.energy = "Choose an energy rating from 1 to 5.";
+  if (note.length > 200) errors.note = "Keep the note to 200 characters or fewer.";
+  if (!ACTIVITY_CATEGORIES.includes(draft.category)) errors.category = "Choose an activity from the list.";
+  return errors;
 }
 
 export function sortNewestFirst(entries) {

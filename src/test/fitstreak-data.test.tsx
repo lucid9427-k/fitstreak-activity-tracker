@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { calculateDashboard, getWeekRange } from "@/lib/fitstreak-data.js";
+import { calculateDashboard, getWeekRange, validateActivity } from "@/lib/fitstreak-data.js";
 
 describe("FitStreak dashboard calculations", () => {
   const referenceDate = new Date(2026, 2, 18);
 
-  it("calculates Monday-through-Sunday weeks and weekly activity totals", () => {
+  it("calculates a rolling 7-day window and weekly activity totals", () => {
     const range = getWeekRange(referenceDate);
     const stats = calculateDashboard(
       [
@@ -18,12 +18,33 @@ describe("FitStreak dashboard calculations", () => {
       referenceDate,
     );
 
-    expect(range.startDate).toBe("2026-03-16");
-    expect(range.endDate).toBe("2026-03-22");
-    expect(stats.weeklyMinutes).toBe(87);
-    expect(stats.activeDays).toBe(2);
-    expect(stats.goalProgress).toBe(73);
-    expect(stats.minutesRemaining).toBe(33);
+    expect(range.startDate).toBe("2026-03-12");
+    expect(range.endDate).toBe("2026-03-18");
+    expect(stats.weeklyMinutes).toBe(147);
+    expect(stats.activeDays).toBe(3);
+    expect(stats.goalProgress).toBe(100);
+    expect(stats.minutesRemaining).toBe(0);
+  });
+
+  it("includes activity six days ago and excludes activity seven days ago", () => {
+    const stats = calculateDashboard([
+      { id: "inside", date: "2026-03-12", category: "Walking", duration: 20 },
+      { id: "outside", date: "2026-03-11", category: "Running", duration: 60 },
+    ], 100, referenceDate);
+    expect(stats.weeklyMinutes).toBe(20);
+    expect(stats.weekEntries.map((entry) => entry.id)).toEqual(["inside"]);
+  });
+
+  it("validates dates, duration, energy, category, and note length", () => {
+    const today = new Date(2026, 2, 18);
+    const valid = { date: "2026-03-18", duration: "30", energy: 4, category: "Walking", note: " okay " };
+    expect(validateActivity(valid, today)).toEqual({});
+    expect(validateActivity({ ...valid, date: "2026-03-19" }, today).date).toMatch(/future/);
+    expect(validateActivity({ ...valid, date: "2026-02-30" }, today).date).toBeTruthy();
+    expect(validateActivity({ ...valid, duration: "601" }, today).duration).toBeTruthy();
+    expect(validateActivity({ ...valid, energy: 6 }, today).energy).toBeTruthy();
+    expect(validateActivity({ ...valid, category: "Flying" }, today).category).toBeTruthy();
+    expect(validateActivity({ ...valid, note: "x".repeat(201) }, today).note).toBeTruthy();
   });
 
   it("recalculates every total after an activity is edited or deleted", () => {

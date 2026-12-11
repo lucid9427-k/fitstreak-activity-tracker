@@ -880,10 +880,9 @@
 }
 .activity-filters {
   display: grid;
-  grid-template-columns: minmax(180px, 1.2fr) minmax(145px, 0.75fr) minmax(135px, 0.65fr) minmax(
-      135px,
-      0.65fr
-    ) auto;
+  grid-template-columns:
+    minmax(180px, 1.2fr) minmax(145px, 0.75fr) minmax(135px, 0.65fr) minmax(135px, 0.65fr)
+    auto;
   align-items: end;
   gap: 9px;
   margin-top: 17px;
@@ -1461,6 +1460,28 @@
   }
 }
 
+/* Page navigation overrides: keep each task focused without duplicating state. */
+.page-view-hidden {
+  display: none !important;
+}
+.sidebar-link,
+.mobile-nav-link {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.sidebar-link {
+  width: 100%;
+  text-align: left;
+}
+.sidebar-link.is-current {
+  background: color-mix(in oklab, var(--primary) 15%, transparent);
+  color: var(--primary);
+}
+.mobile-nav-link.is-current {
+  color: var(--primary);
+}
+
 .empty-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1920,8 +1941,14 @@ input:focus-visible,
   }
 }
 @keyframes save-pop {
-  from { opacity: 0; transform: translateY(-7px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 .chain-day,
 .bar-fill {

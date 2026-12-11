@@ -39,4 +39,6 @@ const Toggle = React.forwardRef<
 
 Toggle.displayName = TogglePrimitive.Root.displayName;
 
+// Styling helpers are intentionally exported with the component for the shadcn API.
+// eslint-disable-next-line react-refresh/only-export-components
 export { Toggle, toggleVariants };

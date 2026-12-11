@@ -46,4 +46,6 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = "Button";
 
+// Styling helpers are intentionally exported with the component for the shadcn API.
+// eslint-disable-next-line react-refresh/only-export-components
 export { Button, buttonVariants };

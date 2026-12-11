@@ -162,7 +162,7 @@ function ThemeControls({
             onClick={() => setTheme({ ...theme, scheme: "green" })}
           >
             <span className="scheme-swatch scheme-swatch-green" aria-hidden="true" />
-            Green + violet
+            Graphite + blue
           </Button>
           <Button
             type="button"

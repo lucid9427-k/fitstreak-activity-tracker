@@ -15,6 +15,7 @@ FitStreak is a privacy-first activity tracker for students and anyone building c
 - Start with an empty log, then load sample data or clear all activities from the Your data section.
 - Choose Graphite + blue or Black + amber, each with Light, Dark, and System appearance modes.
 - See a 14-day streak chain with a current-streak count and intensity-coded activity days.
+- Use focused views for Overview, Activity log, Weekly goal, and Appearance/data instead of one long dashboard.
 - Save activity data locally in the browser without an account.
 
 ## Privacy and storage

@@ -36,6 +36,7 @@ export function getWeekRange(referenceDate?: Date): {
   startDate: string;
   endDate: string;
 };
+export function calculateStreak(entries: ActivityRecord[], referenceDate?: Date): number;
 export function sortNewestFirst(entries: ActivityRecord[]): ActivityRecord[];
 export function calculateDashboard(
   entries: ActivityRecord[],

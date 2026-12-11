@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity,
   ArrowUpRight,
   CalendarDays,
   Check,
-  ChevronRight,
   Clock3,
   Dumbbell,
   Footprints,
@@ -22,6 +21,7 @@ import {
   Trophy,
   Bike,
   Zap,
+  Flame,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ import {
 import {
   ACTIVITY_CATEGORIES,
   buildAlerts,
+  calculateStreak,
   calculateDashboard,
   createSampleActivities,
   DEFAULT_WEEKLY_GOAL,
@@ -109,6 +110,30 @@ function formatWeekRange(startDate: string, endDate: string) {
   const start = formatActivityDate(startDate, { weekday: "short" });
   const end = formatActivityDate(endDate, { weekday: "short" });
   return `${start} — ${end}`;
+}
+
+function getChainDays(referenceDate: Date, entries: ActivityRecord[]) {
+  const minutesByDate = new Map<string, number>();
+  entries.forEach((entry) => {
+    minutesByDate.set(entry.date, (minutesByDate.get(entry.date) || 0) + entry.duration);
+  });
+  return Array.from({ length: 14 }, (_, index) => {
+    const date = new Date(
+      referenceDate.getFullYear(),
+      referenceDate.getMonth(),
+      referenceDate.getDate() - (13 - index),
+    );
+    const dateKey = toDateKey(date);
+    const minutes = minutesByDate.get(dateKey) || 0;
+    return {
+      dateKey,
+      date,
+      minutes,
+      active: minutes > 0,
+      intensity: minutes >= 60 ? 4 : minutes >= 45 ? 3 : minutes >= 25 ? 2 : 1,
+      today: index === 13,
+    };
+  });
 }
 
 function ThemeControls({
@@ -210,6 +235,7 @@ function Index() {
   const [dateTo, setDateTo] = useState("");
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [storageWarning, setStorageWarning] = useState(false);
+  const [saveNotice, setSaveNotice] = useState("");
 
   // Load saved values after hydration so server rendering never reads browser storage.
   useEffect(() => {
@@ -306,6 +332,8 @@ function Index() {
 
   const peakDay = Math.max(1, ...stats.dailyMinutes.map((day) => day.minutes));
   const alerts = buildAlerts(stats);
+  const currentStreak = calculateStreak(activities, currentDate || new Date());
+  const chainDays = getChainDays(currentDate || new Date(), activities);
   const latestMessage = stats.latestEntry
     ? `Your latest activity was ${formatActivityDate(stats.latestEntry.date)} — ${stats.latestEntry.category.toLowerCase()} for ${stats.latestEntry.duration} minutes.`
     : null;
@@ -365,6 +393,8 @@ function Index() {
     setEditorOpen(false);
     setEditingId(null);
     setFormErrors({});
+    setSaveNotice(editingId ? "Activity updated" : "Activity saved");
+    window.setTimeout(() => setSaveNotice(""), 2200);
   }
 
   function deleteActivity(entry) {
@@ -436,12 +466,13 @@ function Index() {
             changes may not be saved after closing the page.
           </div>
         ) : null}
-        <header className="page-topline">
-          <div className="breadcrumb">
-            <span>FitStreak</span>
-            <ChevronRight aria-hidden="true" />
-            <strong>Overview</strong>
+        {saveNotice ? (
+          <div className="save-notice" role="status">
+            {saveNotice}
           </div>
+        ) : null}
+        <header className="page-topline">
+          <div className="topline-title">Today’s movement</div>
           <div className="local-badge">
             <span className="privacy-dot" aria-hidden="true" /> Private on this device
           </div>
@@ -450,8 +481,8 @@ function Index() {
         <section id="overview" className="overview-section">
           <div className="overview-heading">
             <div>
-              <p className="eyebrow">YOUR PERSONAL MOVEMENT LOG</p>
-              <h1>Your week, in motion.</h1>
+              <p className="eyebrow">YOUR MOVEMENT, YOUR RHYTHM</p>
+              <h1>Keep the chain moving.</h1>
               <p className="intro-copy">Small sessions add up. Here’s where you’re at this week.</p>
               <div className="week-range">
                 <CalendarDays aria-hidden="true" />
@@ -462,6 +493,67 @@ function Index() {
               <Plus aria-hidden="true" /> Add activity
             </Button>
           </div>
+
+          <section className="streak-hero" aria-labelledby="streak-title">
+            <div className="streak-chain-copy">
+              <div className="streak-chain-heading">
+                <span className="streak-kicker">
+                  <Flame aria-hidden="true" /> Recent rhythm
+                </span>
+                <span className="streak-range">Last 14 days</span>
+              </div>
+              <div
+                className="streak-chain"
+                role="list"
+                aria-label="Activity streak for the last 14 days"
+              >
+                {chainDays.map((day) => (
+                  <span
+                    className={`chain-day${day.active ? " is-active" : ""}${day.today ? " is-today" : ""}`}
+                    style={{ "--chain-intensity": day.active ? day.intensity : 0 } as CSSProperties}
+                    key={day.dateKey}
+                    role="listitem"
+                    title={`${formatActivityDate(day.dateKey)}${day.active ? ": active" : ": no activity"}`}
+                  >
+                    <span className="chain-day-label">
+                      {new Intl.DateTimeFormat("en", { weekday: "short" })
+                        .format(day.date)
+                        .slice(0, 2)}
+                    </span>
+                    <span className="chain-day-core" />
+                  </span>
+                ))}
+              </div>
+              <p className="streak-chain-note">
+                Filled capsules mark days you moved. Today is outlined.
+              </p>
+            </div>
+            <div className="streak-number-block">
+              <span className="streak-number" id="streak-title">
+                {currentStreak}
+              </span>
+              <span className="streak-label">day streak</span>
+            </div>
+            <div className="streak-goal-block">
+              <div className="streak-goal-topline">
+                <span>Weekly goal</span>
+                <strong>{stats.goalProgress}%</strong>
+              </div>
+              <div
+                className="streak-goal-track"
+                role="progressbar"
+                aria-label="Weekly goal progress"
+                aria-valuenow={stats.goalProgress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <span style={{ width: `${stats.goalProgress}%` }} />
+              </div>
+              <span className="streak-goal-caption">
+                {stats.weeklyMinutes} of {goalMinutes} minutes
+              </span>
+            </div>
+          </section>
 
           <section className="theme-toolbar" aria-label="Color and appearance settings">
             <ThemeControls theme={theme} setTheme={setTheme} />
@@ -883,8 +975,7 @@ function Index() {
         <footer className="page-footer">
           <span>FitStreak</span>
           <span>
-            Private by design · Saved in this browser · General activity tracking, not medical
-            advice
+            Private by design. Saved in this browser. General activity tracking, not medical advice.
           </span>
         </footer>
       </main>
@@ -968,6 +1059,22 @@ function Index() {
                     setFormErrors({ ...formErrors, duration: "" });
                   }}
                 />
+                <div className="duration-chips" aria-label="Common durations">
+                  {[15, 30, 45, 60].map((minutes) => (
+                    <button
+                      className={
+                        Number(draft.duration) === minutes
+                          ? "duration-chip is-selected"
+                          : "duration-chip"
+                      }
+                      key={minutes}
+                      type="button"
+                      onClick={() => setDraft({ ...draft, duration: String(minutes) })}
+                    >
+                      {minutes} min
+                    </button>
+                  ))}
+                </div>
                 {formErrors.duration ? (
                   <span className="field-error" role="alert">
                     {formErrors.duration}
@@ -995,7 +1102,7 @@ function Index() {
                     </Button>
                   ))}
                 </div>
-                <span className="field-hint">1 = low · 5 = energized</span>
+                <span className="field-hint">1 = low, 5 = energized</span>
                 {formErrors.energy ? (
                   <span className="field-error" role="alert">
                     {formErrors.energy}

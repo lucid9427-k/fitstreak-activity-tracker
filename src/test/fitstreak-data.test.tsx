@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildAlerts,
+  calculateStreak,
   calculateDashboard,
   getWeekRange,
   MAX_WEEKLY_GOAL,
@@ -11,6 +12,39 @@ import {
 
 describe("FitStreak dashboard calculations", () => {
   const referenceDate = new Date(2026, 2, 18);
+
+  const activity = (id: string, date: string) => ({
+    id,
+    date,
+    category: "Walking",
+    duration: 20,
+    energy: 4,
+    note: "",
+  });
+
+  it("calculates streaks from active local calendar dates", () => {
+    expect(calculateStreak([], referenceDate)).toBe(0);
+    expect(calculateStreak([activity("today", "2026-03-18")], referenceDate)).toBe(1);
+    expect(
+      calculateStreak(
+        [activity("today", "2026-03-18"), activity("yesterday", "2026-03-17")],
+        referenceDate,
+      ),
+    ).toBe(2);
+    expect(
+      calculateStreak(
+        [activity("today", "2026-03-18"), activity("two-days-ago", "2026-03-16")],
+        referenceDate,
+      ),
+    ).toBe(1);
+    expect(calculateStreak([activity("yesterday", "2026-03-17")], referenceDate)).toBe(1);
+    expect(
+      calculateStreak(
+        [activity("today-a", "2026-03-18"), activity("today-b", "2026-03-18")],
+        referenceDate,
+      ),
+    ).toBe(1);
+  });
 
   it("calculates a rolling 7-day window and weekly activity totals", () => {
     const range = getWeekRange(referenceDate);

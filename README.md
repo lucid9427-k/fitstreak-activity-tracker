@@ -58,6 +58,16 @@ bun run build
 
 If using npm instead, run `npm install`, then `npm run dev`, `npm run test`, `npm run lint`, or `npm run build`.
 
+## GitHub Pages deployment
+
+The repository includes a GitHub Actions workflow for the browser-only live demo. It prerenders the home route and publishes only `.output/public` to GitHub Pages; FitStreak uses no server, account system, remote database, or API for user data.
+
+After pushing to `main`, enable **Settings → Pages → GitHub Actions** in the repository. The live site will be available at:
+
+`https://lucid9427-k.github.io/fitstreak-activity-tracker/`
+
+The workflow sets the repository base path only in CI, so local development continues to use the normal localhost URL.
+
 ## Project layout
 
 ```text

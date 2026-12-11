@@ -60,7 +60,7 @@ If using npm instead, run `npm install`, then `npm run dev`, `npm run test`, `np
 
 ## GitHub Pages deployment
 
-The repository includes a GitHub Actions workflow for the browser-only live demo. It prerenders the home route and publishes only `.output/public` to GitHub Pages; FitStreak uses no server, account system, remote database, or API for user data.
+The repository includes a GitHub Actions workflow for the browser-only live demo. Its Pages build disables Nitro deployment and publishes only the prerendered `dist/client` directory to GitHub Pages; FitStreak uses no server, account system, remote database, or API for user data.
 
 After pushing to `main`, enable **Settings → Pages → GitHub Actions** in the repository. The live site will be available at:
 

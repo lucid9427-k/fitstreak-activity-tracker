@@ -1,5 +1,6 @@
 export const FITSTREAK_STORAGE_KEY = "fitstreak-data-v1";
 export const DEFAULT_WEEKLY_GOAL = 150;
+export const MAX_WEEKLY_GOAL = 3000;
 
 export const ACTIVITY_CATEGORIES = [
   "Walking",
@@ -98,7 +99,10 @@ export function calculateDashboard(
   const categories = Object.entries(categoryMinutes)
     .map(([category, minutes]) => ({ category, minutes }))
     .sort((first, second) => second.minutes - first.minutes);
-  const safeGoal = Math.max(1, Number(goalMinutes) || DEFAULT_WEEKLY_GOAL);
+  const safeGoal = Math.min(
+    MAX_WEEKLY_GOAL,
+    Math.max(1, Number(goalMinutes) || DEFAULT_WEEKLY_GOAL),
+  );
   const latestEntry = sortNewestFirst(entries)[0] || null;
 
   return {
@@ -177,8 +181,9 @@ export function buildAlerts(stats) {
 }
 
 // Saved data can be edited or corrupted outside the app, so keep only entries that are safe to use.
-export function sanitizeActivities(list) {
+export function sanitizeActivities(list, today = new Date()) {
   if (!Array.isArray(list)) return [];
+  const todayKey = toDateKey(today);
   const seen = new Set();
   const clean = [];
 
@@ -190,7 +195,7 @@ export function sanitizeActivities(list) {
       : null;
     const duration = Number(item.duration);
     const energy = Number(item.energy);
-    if (!parsed || toDateKey(parsed) !== date) return;
+    if (!parsed || toDateKey(parsed) !== date || date > todayKey) return;
     if (!Number.isInteger(duration) || duration < 1 || duration > 600) return;
     if (!Number.isInteger(energy) || energy < 1 || energy > 5) return;
 

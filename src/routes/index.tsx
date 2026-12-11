@@ -48,6 +48,7 @@ import {
   createSampleActivities,
   DEFAULT_WEEKLY_GOAL,
   FITSTREAK_STORAGE_KEY,
+  MAX_WEEKLY_GOAL,
   sanitizeActivities,
   toDateKey,
   validateActivity,
@@ -231,10 +232,12 @@ function Index() {
     const savedGoal = Number(saved?.goalMinutes);
 
     setActivities(initialActivities);
-    setGoalMinutes(Number.isInteger(savedGoal) && savedGoal > 0 ? savedGoal : DEFAULT_WEEKLY_GOAL);
-    setGoalDraft(
-      String(Number.isInteger(savedGoal) && savedGoal > 0 ? savedGoal : DEFAULT_WEEKLY_GOAL),
-    );
+    const safeSavedGoal =
+      Number.isInteger(savedGoal) && savedGoal >= 1
+        ? Math.min(MAX_WEEKLY_GOAL, savedGoal)
+        : DEFAULT_WEEKLY_GOAL;
+    setGoalMinutes(safeSavedGoal);
+    setGoalDraft(String(safeSavedGoal));
     setCurrentDate(today);
 
     if (
@@ -374,7 +377,7 @@ function Index() {
   function saveGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextGoal = Number(goalDraft);
-    if (!Number.isInteger(nextGoal) || nextGoal < 1) return;
+    if (!Number.isInteger(nextGoal) || nextGoal < 1 || nextGoal > MAX_WEEKLY_GOAL) return;
     setGoalMinutes(nextGoal);
   }
 
@@ -668,6 +671,7 @@ function Index() {
                 id="weekly-goal"
                 type="number"
                 min="1"
+                max={MAX_WEEKLY_GOAL}
                 step="1"
                 required
                 value={goalDraft}

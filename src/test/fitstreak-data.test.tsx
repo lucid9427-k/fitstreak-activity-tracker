@@ -4,6 +4,7 @@ import {
   buildAlerts,
   calculateDashboard,
   getWeekRange,
+  MAX_WEEKLY_GOAL,
   sanitizeActivities,
   validateActivity,
 } from "@/lib/fitstreak-data.js";
@@ -30,6 +31,11 @@ describe("FitStreak dashboard calculations", () => {
     expect(stats.activeDays).toBe(3);
     expect(stats.goalProgress).toBe(100);
     expect(stats.minutesRemaining).toBe(0);
+  });
+
+  it("caps weekly goals at the documented maximum", () => {
+    const stats = calculateDashboard([], MAX_WEEKLY_GOAL + 1, referenceDate);
+    expect(stats.goalMinutes).toBe(MAX_WEEKLY_GOAL);
   });
 
   it("includes activity six days ago and excludes activity seven days ago", () => {
@@ -130,15 +136,19 @@ describe("FitStreak dashboard calculations", () => {
   });
 
   it("drops corrupt saved entries instead of crashing", () => {
-    const cleaned = sanitizeActivities([
-      { id: "ok", date: "2026-03-18", category: "Walking", duration: 30, energy: 4, note: "hi" },
-      { id: "no-date", category: "Walking", duration: 30, energy: 4 },
-      { id: "bad-minutes", date: "2026-03-18", category: "Yoga", duration: -5, energy: 4 },
-      { id: "bad-energy", date: "2026-03-18", category: "Yoga", duration: 20, energy: 9 },
-      null,
-      "text",
-      { id: "odd-category", date: "2026-03-17", category: "Flying", duration: 10, energy: 3 },
-    ]);
+    const cleaned = sanitizeActivities(
+      [
+        { id: "ok", date: "2026-03-18", category: "Walking", duration: 30, energy: 4, note: "hi" },
+        { id: "no-date", category: "Walking", duration: 30, energy: 4 },
+        { id: "bad-minutes", date: "2026-03-18", category: "Yoga", duration: -5, energy: 4 },
+        { id: "bad-energy", date: "2026-03-18", category: "Yoga", duration: 20, energy: 9 },
+        null,
+        "text",
+        { id: "odd-category", date: "2026-03-17", category: "Flying", duration: 10, energy: 3 },
+        { id: "future", date: "2026-03-19", category: "Walking", duration: 10, energy: 3 },
+      ],
+      referenceDate,
+    );
     expect(cleaned.map((entry) => entry.id)).toEqual(["ok", "odd-category"]);
     expect(cleaned[1].category).toBe("Other");
     expect(sanitizeActivities("not an array")).toEqual([]);

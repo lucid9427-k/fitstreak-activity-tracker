@@ -15,6 +15,7 @@ export interface DailyMinutes {
 
 export const FITSTREAK_STORAGE_KEY: string;
 export const DEFAULT_WEEKLY_GOAL: number;
+export const MAX_WEEKLY_GOAL: number;
 export const ACTIVITY_CATEGORIES: string[];
 
 export function toDateKey(date: Date): string;
@@ -64,5 +65,5 @@ export interface AlertItem {
 export const INACTIVITY_ALERT_DAYS: number;
 export function daysBetween(dateKey: string, referenceDate?: Date): number;
 export function buildAlerts(stats: ReturnType<typeof calculateDashboard>): AlertItem[];
-export function sanitizeActivities(list: unknown): ActivityRecord[];
+export function sanitizeActivities(list: unknown, today?: Date): ActivityRecord[];
 export function createSampleActivities(today?: Date): ActivityRecord[];

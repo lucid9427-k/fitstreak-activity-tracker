@@ -24,4 +24,5 @@ export default defineConfig({
     router: isGitHubPages ? { basepath: "/fitstreak-activity-tracker/" } : undefined,
   },
   vite: isGitHubPages ? { base: "/fitstreak-activity-tracker/" } : undefined,
+  nitro: isGitHubPages ? false : undefined,
 });

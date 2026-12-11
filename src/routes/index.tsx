@@ -82,6 +82,14 @@ const NAV_ITEMS = [
   { id: "preferences", label: "Appearance", icon: Palette },
 ];
 
+type ViewId = "overview" | "history" | "goal" | "preferences";
+const VIEW_TITLES: Record<ViewId, string> = {
+  overview: "Your movement overview",
+  history: "Activity log",
+  goal: "Weekly goal",
+  preferences: "Appearance and data",
+};
+
 const EMPTY_DRAFT = {
   date: "",
   category: "Walking",
@@ -236,6 +244,26 @@ function Index() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [storageWarning, setStorageWarning] = useState(false);
   const [saveNotice, setSaveNotice] = useState("");
+  const [activeView, setActiveView] = useState<ViewId>(() => {
+    if (typeof window === "undefined") return "overview";
+    const view = window.location.hash.slice(1) as ViewId;
+    return ["overview", "history", "goal", "preferences"].includes(view) ? view : "overview";
+  });
+
+  useEffect(() => {
+    const syncViewFromHash = () => {
+      const view = window.location.hash.slice(1) as ViewId;
+      if (["overview", "history", "goal", "preferences"].includes(view)) setActiveView(view);
+    };
+    window.addEventListener("hashchange", syncViewFromHash);
+    return () => window.removeEventListener("hashchange", syncViewFromHash);
+  }, []);
+
+  function navigateTo(view: ViewId) {
+    setActiveView(view);
+    window.history.replaceState(null, "", `#${view}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   // Load saved values after hydration so server rendering never reads browser storage.
   useEffect(() => {
@@ -432,10 +460,16 @@ function Index() {
         <p className="sidebar-kicker">YOUR SPACE</p>
         <nav className="sidebar-nav" aria-label="Main navigation">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
-            <a key={id} href={`#${id}`} className="sidebar-link">
+            <button
+              key={id}
+              type="button"
+              className={`sidebar-link${activeView === id ? " is-current" : ""}`}
+              onClick={() => navigateTo(id)}
+              aria-current={activeView === id ? "page" : undefined}
+            >
               <Icon aria-hidden="true" />
               <span>{label}</span>
-            </a>
+            </button>
           ))}
         </nav>
 
@@ -472,13 +506,16 @@ function Index() {
           </div>
         ) : null}
         <header className="page-topline">
-          <div className="topline-title">Today’s movement</div>
+          <div className="topline-title">{VIEW_TITLES[activeView]}</div>
           <div className="local-badge">
             <span className="privacy-dot" aria-hidden="true" /> Private on this device
           </div>
         </header>
 
-        <section id="overview" className="overview-section">
+        <section
+          id="overview"
+          className={`overview-section page-view${activeView !== "overview" ? " page-view-hidden" : ""}`}
+        >
           <div className="overview-heading">
             <div>
               <p className="eyebrow">YOUR MOVEMENT, YOUR RHYTHM</p>
@@ -624,7 +661,10 @@ function Index() {
           </div>
         </section>
 
-        <section className="dashboard-grid" aria-label="Weekly activity charts">
+        <section
+          className={`dashboard-grid page-view${activeView !== "overview" ? " page-view-hidden" : ""}`}
+          aria-label="Weekly activity charts"
+        >
           <article className="panel weekly-chart-panel">
             <div className="panel-heading">
               <div>
@@ -706,7 +746,10 @@ function Index() {
           </article>
         </section>
 
-        <section className="insights-section" aria-labelledby="insights-title">
+        <section
+          className={`insights-section page-view${activeView !== "overview" ? " page-view-hidden" : ""}`}
+          aria-labelledby="insights-title"
+        >
           <div className="section-heading-inline">
             <div>
               <p className="eyebrow">SMART ALERTS</p>
@@ -750,7 +793,10 @@ function Index() {
           </div>
         </section>
 
-        <section id="goal" className="goal-section">
+        <section
+          id="goal"
+          className={`goal-section page-view${activeView !== "goal" ? " page-view-hidden" : ""}`}
+        >
           <div className="goal-copy">
             <p className="eyebrow">MAKE IT YOURS</p>
             <h2>Set a weekly goal</h2>
@@ -793,7 +839,10 @@ function Index() {
           </form>
         </section>
 
-        <section id="history" className="history-section">
+        <section
+          id="history"
+          className={`history-section page-view${activeView !== "history" ? " page-view-hidden" : ""}`}
+        >
           <div className="section-heading-inline history-heading">
             <div>
               <p className="eyebrow">ONE SESSION AT A TIME</p>
@@ -947,7 +996,10 @@ function Index() {
           </div>
         </section>
 
-        <section id="preferences" className="preferences-section">
+        <section
+          id="preferences"
+          className={`preferences-section page-view${activeView !== "preferences" ? " page-view-hidden" : ""}`}
+        >
           <div>
             <p className="eyebrow">MAKE IT FEEL LIKE YOURS</p>
             <h2>Appearance</h2>
@@ -956,7 +1008,10 @@ function Index() {
           <ThemeControls theme={theme} setTheme={setTheme} />
         </section>
 
-        <section id="data" className="preferences-section">
+        <section
+          id="data"
+          className={`preferences-section page-view${activeView !== "preferences" ? " page-view-hidden" : ""}`}
+        >
           <div>
             <p className="eyebrow">YOUR DATA</p>
             <h2>Sample data and reset</h2>
@@ -982,7 +1037,13 @@ function Index() {
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
-          <a key={id} href={`#${id}`} className="mobile-nav-link">
+          <button
+            key={id}
+            type="button"
+            className={`mobile-nav-link${activeView === id ? " is-current" : ""}`}
+            onClick={() => navigateTo(id)}
+            aria-current={activeView === id ? "page" : undefined}
+          >
             <Icon aria-hidden="true" />
             <span>
               {label === "Activity log"
@@ -993,7 +1054,7 @@ function Index() {
                     ? "Theme"
                     : "Home"}
             </span>
-          </a>
+          </button>
         ))}
       </nav>
 

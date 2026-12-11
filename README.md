@@ -13,7 +13,8 @@ FitStreak is a privacy-first activity tracker for students and anyone building c
 - Track weekly minutes, active days, activity categories, and progress toward a personal weekly goal.
 - See smart alerts that update as the data changes, including an inactivity alert after 3 or more days without activity (based on dates) and a minutes-short-of-goal alert.
 - Start with an empty log, then load sample data or clear all activities from the Your data section.
-- Choose Green + violet or Black + amber, each with Light, Dark, and System appearance modes.
+- Choose Graphite + blue or Black + amber, each with Light, Dark, and System appearance modes.
+- See a 14-day streak chain with a current-streak count and intensity-coded activity days.
 - Save activity data locally in the browser without an account.
 
 ## Privacy and storage
@@ -27,7 +28,7 @@ AI tools were used to build this project, and every tool is listed here:
 - **Lovable** generated the initial TanStack Start scaffold and the first version of the app.
 - **Claude (Anthropic)** helped with planning, code review, and later fixes: date-based smart alerts, validation of saved data, sample-data controls, and tests.
 
-Libraries (see `package.json` for versions): React, TanStack Start and Router, Tailwind CSS, Radix UI, Lucide React, date-fns, Vitest and Testing Library. Each library keeps its own license.
+Libraries (see `package.json` for versions): React, TanStack Start and Router, Tailwind CSS, Radix UI, Lucide React, `@fontsource-variable/space-grotesk`, `@fontsource-variable/instrument-sans`, date-fns, Vitest and Testing Library. Each library keeps its own license.
 
 ## Technology
 

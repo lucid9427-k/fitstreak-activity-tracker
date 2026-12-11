@@ -38,6 +38,23 @@ export function getWeekRange(referenceDate = new Date()) {
   };
 }
 
+// Consecutive active calendar days ending today. If today is still empty,
+// count from yesterday so the current streak is not reset before midnight.
+export function calculateStreak(entries, referenceDate = new Date()) {
+  const activeDates = new Set(entries.map((entry) => entry.date));
+  const todayKey = toDateKey(referenceDate);
+  const startOffset = activeDates.has(todayKey) ? 0 : 1;
+  let streak = 0;
+
+  for (let offset = startOffset; ; offset += 1) {
+    const dateKey = toDateKey(shiftDate(referenceDate, -offset));
+    if (!activeDates.has(dateKey)) break;
+    streak += 1;
+  }
+
+  return streak;
+}
+
 export function validateActivity(draft, today = new Date()) {
   const errors = {};
   const date = draft.date;
